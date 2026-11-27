@@ -4,7 +4,7 @@ import { z } from 'zod';
 const envSchema = z.object({
   API_PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.url(),
-  CSV_PATH: z.string().min(1).default('../../data/productos.csv'),
+  CSV_PATH: z.string().min(1).default('../../../data/productos.csv'),
   PASSWORD_ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-f]{64}$/i, 'debe ser de 32 bytes en hex (64 caracteres)'),

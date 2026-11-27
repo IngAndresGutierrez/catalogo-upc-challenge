@@ -3,6 +3,8 @@
 Fuente: `PruebaTecnica_Productos_UPC.pdf` (v1.0, 26-nov-2026, 11 páginas).
 Este documento es la referencia para desarrollar las HU. Si algo de aquí no coincide con el PDF, manda el PDF.
 
+> **Estructura acordada:** el material entregado (PDF, `data/`, `docker-compose.yml`, `README.md` original, `.env.example`) queda en la raíz del repo sin modificar; la única excepción es una sección "Solución" al final del README. Toda la solución vive en `catalogo-upc/`. `.claude/` queda en la raíz porque Claude Code solo detecta ahí las skills.
+>
 > **Desviación acordada:** el PDF exige una carpeta `ia/` (README, prompts/, planes/). En este proyecto **no se crea**: el uso de IA queda en `.claude/` (skills y orquestador `goes-feature`) y en `docs/`. Lo demás se sigue como dice el PDF.
 
 ---

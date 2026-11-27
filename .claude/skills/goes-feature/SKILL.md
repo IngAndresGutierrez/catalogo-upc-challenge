@@ -9,6 +9,12 @@ description: Usar cuando se recibe una historia de usuario (HU-01..HU-04, HU-E1.
 
 Cada criterio de aceptación (CA) de la HU se convierte en **al menos una prueba que falla primero** y en código que la hace pasar, en backend y frontend, y la HU solo se da por terminada cuando la matriz CA → prueba está en verde con evidencia de ejecución. El PDF (`PruebaTecnica_Productos_UPC.pdf`) es la fuente de verdad; cuando un requisito choca con buenas prácticas se cumple el requisito y la decisión queda registrada, nunca se "arregla" ni se ignora en silencio.
 
+## Ubicación
+
+- **Raíz del repo:** solo el material entregado (`PruebaTecnica_Productos_UPC.pdf`, `data/`, `docker-compose.yml`, `README.md` original con la sección "Solución", `.env.example`/`.env` de PostgreSQL) y `.claude/`. Esos archivos no se modifican; la excepción es la sección "Solución" del README raíz.
+- **`catalogo-upc/`:** toda la solución (monorepo npm). **Todas las rutas de esta skill son relativas a `catalogo-upc/`** y los comandos `npm` se ejecutan desde ahí.
+- El docker-compose se usa con `docker compose -f ../docker-compose.yml ...`.
+
 ## Contexto obligatorio
 
 Antes de la Fase 1 leer:
@@ -52,7 +58,7 @@ Cargar `playwright-best-practices`; usar `playwright-cli` para explorar la UI en
 ### Fase 6 — Verificación (gate)
 Seguir `superpowers:verification-before-completion`. Ejecutar y pegar la salida resumida en `docs/features/<HU>.md`:
 ```bash
-docker compose up -d && docker compose ps            # db healthy
+npm run db:up && docker compose -f ../docker-compose.yml ps   # db healthy
 npm run lint && npm run typecheck                    # raíz (workspaces)
 npm run test -w apps/api && npm run test:e2e -w apps/api
 npm run test -w apps/web
@@ -61,7 +67,7 @@ npx playwright test                                  # desde e2e/
 Actualizar la columna Estado de la matriz. Si algo falla: `superpowers:systematic-debugging`, no parches a ciegas.
 
 ### Fase 7 — Cierre
-1. README: comandos nuevos, variables de entorno, sección **Supuestos y decisiones** sincronizada con `docs/decisions.md`.
+1. README de `catalogo-upc/` (y si cambia el arranque, la sección "Solución" del README raíz): comandos nuevos, variables de entorno, sección **Supuestos y decisiones** sincronizada con `docs/decisions.md`.
 2. Uso de IA: el proyecto **no usa carpeta `ia/`**. El registro vive en `.claude/` (skills) y en `docs/features/<HU>.md`: añadir ahí una sección "Uso de IA" con el prompt recibido y qué se aceptó, modificó o descartó de lo generado y por qué.
 3. Commits incrementales con Conventional Commits en español, un cambio lógico por commit (`feat(products): ...`, `test(e2e): ...`, `docs(ia): ...`). Nunca un único commit con toda la HU.
 4. Reportar al usuario: matriz CA → prueba con estado, decisiones tomadas y lo pendiente.

@@ -1,0 +1,147 @@
+# Catálogo de Productos UPC
+
+Aplicación full-stack que carga `data/productos.csv` a PostgreSQL, expone una API para gestionar productos y ofrece un Front para consultarlos y administrarlos.
+
+| Capa | Tecnología | Puerto |
+|---|---|---|
+| API | Node.js 22 + NestJS 11 + Prisma 7 | 3000 |
+| Front | Next.js + React + shadcn/ui | 3001 |
+| BD | PostgreSQL 16 (`docker-compose.yml` entregado) | 5432 |
+
+Enunciado completo: [`../PruebaTecnica_Productos_UPC.pdf`](../PruebaTecnica_Productos_UPC.pdf). Análisis de requisitos: [`docs/analisis-prueba.md`](docs/analisis-prueba.md).
+
+## Requisitos
+- Node.js **22 LTS** (`nvm use` toma la versión de `.nvmrc`)
+- Docker Desktop o Docker Engine con Compose v2
+- Puertos libres: 5432, 3000, 3001 (8080 si se usa Adminer)
+
+## Puesta en marcha
+
+Los archivos `.env` están versionados a propósito: no hay que configurar nada.
+- `../.env`: variables de PostgreSQL que lee el `docker-compose.yml` entregado (en la raíz).
+- `.env` (en esta carpeta): variables de la API y del Front.
+
+Todos los comandos se ejecutan desde `catalogo-upc/`:
+
+```bash
+nvm use                 # Node 22
+npm install             # instala los workspaces y genera el cliente de Prisma
+npm run db:setup        # levanta PostgreSQL, aplica migraciones y ejecuta la carga inicial
+npm run dev:api         # API en http://localhost:3000
+```
+
+`db:setup` equivale a ejecutar estos pasos por separado:
+
+```bash
+npm run db:up           # docker compose -f ../docker-compose.yml up -d --wait (espera a que la BD esté healthy)
+npm run db:migrate      # prisma migrate deploy
+npm run db:load         # carga inicial del CSV
+```
+
+### Carga inicial
+
+Hay dos formas de ejecutarla, ambas idempotentes (volver a ejecutarla no duplica):
+
+```bash
+npm run db:load                              # comando
+curl -X POST http://localhost:3000/load      # endpoint, sin token
+```
+
+Las dos devuelven un resumen:
+
+```json
+{
+  "file": "productos.csv",
+  "totalRows": 120,
+  "rows": { "loaded": 108, "normalized": 6, "rejected": 6 },
+  "catalog": { "categories": 5, "subcategories": 17, "products": 114 },
+  "users": ["admin@prueba.local", "manager@prueba.local"],
+  "normalized": [{ "line": 45, "reasons": ["UpcCode \"32871O122691\" corregido a \"328710122691\" ..."] }],
+  "rejected": [{ "line": 39, "reasons": ["UpcCode \"4.24E+11\" está en notación científica ..."] }]
+}
+```
+
+Todas las filas del CSV quedan guardadas tal como vienen en la tabla `product_import_rows`, con su estado y el motivo. Ver [D-01](docs/decisions.md#d-01--carga-del-csv-staging--normalización-t-00).
+
+### Reiniciar desde cero
+
+```bash
+docker compose -f ../docker-compose.yml down -v && npm run db:setup
+```
+
+### Adminer (opcional)
+
+```bash
+docker compose -f ../docker-compose.yml --profile tools up -d    # http://localhost:8080 · servidor db · prueba / prueba123 · productos_upc
+```
+
+## Credenciales de prueba
+
+| Usuario | Contraseña | Rol | Permisos |
+|---|---|---|---|
+| admin@prueba.local | Admin123! | admin | Consultar, crear, editar y eliminar |
+| manager@prueba.local | Manager123! | manager | Solo consultar |
+
+Soporte puede consultar la contraseña de un usuario que la olvidó:
+
+```bash
+npm run support:password -- admin@prueba.local
+```
+
+## Variables de entorno (`catalogo-upc/.env`)
+
+| Variable | Uso |
+|---|---|
+| `DATABASE_URL` | Conexión de la API |
+| `DATABASE_URL_TEST` | BD aislada para las pruebas de integración (se recrea en cada ejecución) |
+| `CSV_PATH` | Ruta del CSV entregado (`../data/productos.csv` desde aquí), relativa a `apps/api` |
+| `PASSWORD_ENCRYPTION_KEY` | Clave AES-256-GCM para cifrar las contraseñas ([D-02](docs/decisions.md)) |
+| `EXPOSE_ERROR_DETAILS` | Incluir el detalle técnico en los errores 500 |
+| `API_PORT` / `WEB_PORT` | Puertos de la API y del Front |
+| `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_JWT_SECRET` | Configuración del Front |
+
+## Pruebas
+
+```bash
+npm run test                   # unitarias (Jest), todos los workspaces
+npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
+npm run lint && npm run typecheck
+```
+
+Cada prueba lleva en su nombre el criterio de aceptación que cubre (ej. `HU-01 CA-5: ...`). La trazabilidad completa está en [`docs/features/`](docs/features).
+
+## Estructura
+
+```
+../                       raíz: material entregado (PDF, data/, docker-compose.yml, .env.example) y .claude/
+catalogo-upc/             esta carpeta: toda la solución
+apps/api/                 NestJS
+  prisma/                 esquema y migraciones
+  src/load/               carga inicial (lector CSV, plan de importación, persistencia)
+  src/common/             UPC, cifrado
+  src/cli/                comandos (db:load, support:password)
+  test/                   pruebas de integración
+docs/
+  analisis-prueba.md      análisis del enunciado
+  decisions.md            supuestos y decisiones
+  features/HU-XX.md       spec, trazabilidad y evidencia por historia
+../.claude/skills/        skills de IA y orquestador goes-feature (en la raíz, donde Claude Code las detecta)
+```
+
+## Supuestos y decisiones
+
+Resumen. El detalle, con el contexto y la alternativa en producción, está en [`docs/decisions.md`](docs/decisions.md).
+
+- **D-01 · Carga del CSV:** todas las filas se guardan en staging. Al catálogo pasan solo las válidas o corregibles, por ejemplo UPC con letra `O` o con el cero inicial perdido, validados con el dígito verificador UPC-A. Se rechazan 6 filas con su motivo: duplicados, notación científica, subcategoría que no pertenece a la categoría y subcategoría vacía.
+- **D-02 · Contraseñas:** el PDF exige que soporte pueda leerlas. Se guardan cifradas con AES-256-GCM, no en texto plano. En producción se usaría un hash (argon2id).
+- **D-03 · Carga:** un mismo servicio expuesto como comando y como endpoint `POST /load` sin token.
+- **D-04 · UpcCode:** se guarda como `BIGINT` (numérico, como pide el PDF) y se expone siempre con 12 dígitos para no perder los ceros a la izquierda.
+- **D-05 · Prisma 7.10 estable:** Prisma 8 todavía es release candidate.
+- **D-06 · Ids:** enteros autoincrementales.
+- **D-07 · Node 22 LTS.**
+
+## Uso de IA
+
+El desarrollo se hizo con Claude Code. En lugar de la carpeta `ia/`, el uso de IA queda documentado en:
+- [`../.claude/skills/`](../.claude/skills) (en la raíz, donde Claude Code las detecta): skills del stack instaladas desde skills.sh, más el orquestador propio `goes-feature`, que convierte cada historia de usuario en spec, pruebas y código.
+- [`docs/features/`](docs/features): por cada HU, el prompt, el plan, la trazabilidad y qué se aceptó, modificó o descartó de lo que generó la IA.

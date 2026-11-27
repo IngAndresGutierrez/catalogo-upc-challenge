@@ -190,7 +190,7 @@ describe('buildImportPlan (D-01)', () => {
 
   describe('con data/productos.csv real (HU-01 CA-3)', () => {
     const csv = readFileSync(
-      path.resolve(__dirname, '../../../../../data/productos.csv'),
+      path.resolve(__dirname, '../../../../../../data/productos.csv'),
       'utf8',
     );
     const plan = buildImportPlan(readCsvRows(csv));

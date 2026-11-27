@@ -8,32 +8,42 @@
 - Formularios: react-hook-form + zod (esquemas compartidos o espejados con los DTO de la API).
 - Pruebas: Jest (API y lógica web), Testing Library (componentes), Playwright (E2E).
 
-## Estructura del monorepo (npm workspaces)
+## Estructura del repositorio
 ```
-/
-├─ docker-compose.yml        # el entregado, extendido (healthcheck API en HU-E2)
-├─ .env / .env.example       # .env se versiona (requisito del enunciado)
-├─ package.json              # workspaces: apps/*, e2e
-├─ apps/
-│  ├─ api/                   # NestJS
-│  │  ├─ prisma/schema.prisma, prisma/migrations/
-│  │  └─ src/{auth,products,categories,load,health,common,prisma}/
-│  └─ web/                   # Next.js
-│     └─ src/{app,components/ui,features/<dominio>,lib}/
-├─ e2e/                      # Playwright (playwright.config.ts, tests/, pages/, fixtures/)
-├─ docs/features/HU-XX.md    # specs materializadas por goes-feature
-├─ docs/analisis-prueba.md   # análisis del PDF (entregables, CA, evaluación)
-├─ docs/decisions.md         # ADR ligeros (una entrada por decisión)
-└─ .claude/skills/           # skills y orquestador goes-feature (reemplaza la carpeta ia/ del PDF)
+/                              # raíz: material entregado, sin modificar
+├─ PruebaTecnica_Productos_UPC.pdf
+├─ README.md                   # original + sección "Solución" (arranque rápido → catalogo-upc/)
+├─ data/productos.csv          # CSV entregado (montado en el contenedor en /data)
+├─ docker-compose.yml          # el entregado (HU-E2 añade healthcheck de la API)
+├─ .env / .env.example         # solo variables POSTGRES_* que lee el compose
+├─ .claude/skills/             # skills + goes-feature (debe quedar en la raíz para Claude Code)
+└─ catalogo-upc/               # TODA la solución (monorepo npm workspaces)
+   ├─ package.json             # workspaces: apps/* (+ e2e cuando exista)
+   ├─ .env / .env.example      # variables de la API y del Front (se versiona, requisito del PDF)
+   ├─ .nvmrc                   # 22
+   ├─ README.md                # documentación completa del proyecto
+   ├─ apps/
+   │  ├─ api/                  # NestJS: prisma/, src/{auth,products,categories,load,health,common,prisma,cli}/
+   │  └─ web/                  # Next.js: src/{app,components/ui,features/<dominio>,lib}/
+   ├─ e2e/                     # Playwright (playwright.config.ts, tests/, pages/, fixtures/)
+   └─ docs/
+      ├─ analisis-prueba.md    # análisis del PDF
+      ├─ decisions.md          # ADR ligeros (D-NN)
+      └─ features/HU-XX.md     # specs materializadas por goes-feature
 ```
 
-## Bootstrap (solo si no existe)
-1. `git init`, `.gitignore` (node_modules, dist, .next, playwright-report, test-results). Commit `chore: init repo`.
-2. `cp .env.example .env` si falta; `docker compose up -d`.
-3. API: `npx @nestjs/cli new api --directory apps/api --package-manager npm --skip-git --strict`.
-4. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
-5. E2E: `npm init playwright@latest` en `e2e/` con `webServer` que levanta API y web.
-6. Scripts raíz: `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `db:migrate`, `db:load`.
+## Versiones fijadas (aprendido en HU-01)
+- Node 22 LTS: `export PATH=$(echo ~/.nvm/versions/node/v22*/bin):$PATH` antes de usar npm/npx en la shell de la herramienta.
+- Prisma **7.10.1** + `@prisma/adapter-pg` (Prisma 8 es RC). Cliente generado en `apps/api/src/generated/prisma` (`moduleFormat = "cjs"`).
+- `@nestjs/config@^4`: la v12 es ESM puro y rompe Nest 11.
+- Jest compila con `apps/api/tsconfig.spec.json` (CommonJS) para que el `import()` dinámico de Prisma funcione.
+- Integración de la API: `test/create-test-app.ts` (usa `configureApp` de `src/app.setup.ts`) contra `productos_upc_test`, que se recrea en `test/setup/global-setup.ts`.
+
+## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
+1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
+2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
+3. E2E: `npm init playwright@latest` en `e2e/` (añadir `e2e` a `workspaces`) con `webServer` que levanta API y web.
+4. Scripts en `catalogo-upc/package.json`: `dev`, `lint`, `typecheck`, `test`, `test:e2e`, `db:up`, `db:migrate`, `db:load`, `db:setup`.
 Commit por paso.
 
 ## Modelo de datos (conceptual del PDF; físico propuesto)
