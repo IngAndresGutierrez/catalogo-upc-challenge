@@ -1,0 +1,23 @@
+import Link from "next/link";
+import { UserMenu } from "@/features/auth/components/user-menu";
+import { UpcBarcode } from "./upc/upc-barcode";
+
+/** Marco de las pantallas autenticadas: marca, usuario y cierre de sesión. */
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex min-h-full flex-col">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+          <Link href="/products" className="flex items-center gap-3 font-semibold">
+            <UpcBarcode code="795106933306" className="h-6 w-10 text-ink" aria-hidden />
+            Catálogo UPC
+          </Link>
+          <UserMenu />
+        </div>
+      </header>
+      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
+        {children}
+      </main>
+    </div>
+  );
+}
