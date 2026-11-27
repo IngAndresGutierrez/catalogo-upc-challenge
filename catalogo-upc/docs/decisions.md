@@ -50,3 +50,26 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
 
 ## D-07 · Node 22 LTS
 - El PDF pide Node 20 o 22 LTS. Se fija 22 en `.nvmrc` y en `engines`.
+
+## D-08 · X-Jwt-Secret debe coincidir con el secreto de la API (T-03)
+- **Contexto:** el PDF dice que el Front envía `JWT_SECRET` en `X-Jwt-Secret` y que la API firma y valida con el secreto que recibe. Tomado al pie de la letra, cualquiera puede fabricar un token de admin: firma un JWT con su propio secreto y lo envía en el header.
+- **Decisión:** la API tiene también `JWT_SECRET` en su `.env`. Un guard global exige el header en todas las peticiones (incluido el login) y lo compara en tiempo constante con su secreto. Si falta o no coincide → 401. Se cumple el contrato (el Front lo envía y la API firma y valida con él) y no se pueden fabricar tokens. Se fija `algorithms: ['HS256']` al verificar.
+- **Exentos del header:** `POST /load` y `GET /health`, que el PDF pide accesibles sin token para facilitar la instalación.
+- **Alternativa en producción:** el secreto nunca sale del servidor (no `NEXT_PUBLIC_`) y los tokens expiran, con refresh token.
+- **HU:** HU-03.
+
+## D-09 · Token estricto según el método (T-08)
+- **Decisión:** en las lecturas (GET) el token va solo en `Authorization: Bearer`; en las escrituras (POST/PUT/PATCH/DELETE), solo en `body.token`. Si no está donde corresponde → 401. El guard elimina `token` del body antes de la validación, así los DTO no lo conocen y no se persiste. `GET /products/:id/delete` es un GET, así que usa Bearer (T-07 se resuelve en HU-02).
+- **HU:** HU-03, HU-02.
+
+## D-10 · Requisitos de autenticación cumplidos tal cual, con riesgo documentado (T-04, T-05)
+- **Credenciales en la query** (`GET /auth/login?username&password`): se implementa como pide el PDF. La API no registra la URL de las peticiones, así que las credenciales no quedan en los logs. En producción: `POST` con body.
+- **Mensajes que distinguen "usuario no existe" de "contraseña incorrecta"** (HU-03 CA-2): se implementa. Esto permite enumerar usuarios. En producción: mensaje genérico y rate limiting.
+- **Token sin expiración:** se implementa (DoD de HU-03). En producción: expiración corta y refresh token.
+- **Username sin distinguir mayúsculas:** se normaliza a minúsculas (coincide con el CHECK de la tabla `users`).
+
+## D-11 · Formato único de errores
+- **Decisión:** un `ExceptionFilter` global responde siempre `{ statusCode, error, message, path, timestamp }`, más `fields` en los 400 de validación (`{ campo: mensaje }`) para que el Front marque cada campo. El detalle técnico de los 500 se controla con `EXPOSE_ERROR_DETAILS` (HU-02 CA-10).
+
+## D-12 · Versiones de librerías Nest compatibles con CJS
+- `@nestjs/jwt` se fija en **11.0.2**: la v12 es ESM puro, igual que `@nestjs/config@12` (D-05).
