@@ -55,9 +55,13 @@ test.describe("HU-02 · Gestión de productos", { tag: "@hu-02" }, () => {
     ]) {
       await expect(page.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
     }
-    await expect(list.rows).toHaveCount(products.length);
+    // MEJ-01: la tabla pagina; están todos los productos y se recorren hasta la última página.
+    await list.expectTotal(products.length);
+    await expect(list.rows).toHaveCount(10);
+    await page.getByRole("button", { name: "Última página" }).click();
+    await expect(list.pagination).toContainText(`–${products.length} de ${products.length}`);
 
-    const water = list.row("010433218194");
+    const water = await list.find("010433218194");
     await expect(water).toContainText("Agua Mineral 1.5L");
     await expect(water).toContainText("BEB-AGU");
     await expect(water).toContainText("10 mar 2026, 15:20 UTC");
@@ -203,7 +207,7 @@ test.describe("HU-02 · Gestión de productos", { tag: "@hu-02" }, () => {
 
       await expect(page.getByText("Producto creado")).toBeVisible();
       await expect(page).toHaveURL(/\/products$/);
-      await expect(new ProductsPage(page).row(upc)).toContainText(name);
+      await expect(await new ProductsPage(page).find(upc)).toContainText(name);
     });
 
     test("HU-02 CA-7 y CA-9: al editar se conserva el alta, se registra la modificación y el token va en el body", async ({
@@ -235,7 +239,7 @@ test.describe("HU-02 · Gestión de productos", { tag: "@hu-02" }, () => {
       expect(body.token).toBeTruthy();
 
       await expect(page.getByText("Producto actualizado")).toBeVisible();
-      await expect(new ProductsPage(page).row(product.upcCode)).toContainText(newName);
+      await expect(await new ProductsPage(page).find(product.upcCode)).toContainText(newName);
     });
   });
 

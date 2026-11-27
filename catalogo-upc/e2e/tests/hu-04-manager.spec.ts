@@ -32,7 +32,7 @@ test.describe("HU-04 · Consulta de productos (rol manager)", { tag: "@hu-04" },
     for (const header of ["Descripción", "UpcCode", "Categoría", "Subcategoría", "Fecha de alta", "Fecha de modificación"]) {
       await expect(page.getByRole("columnheader", { name: header, exact: true })).toBeVisible();
     }
-    await expect(list.rows).toHaveCount(products.length);
+    await list.expectTotal(products.length);
     await expect(page.getByRole("banner")).toContainText("Gerencia");
   });
 
