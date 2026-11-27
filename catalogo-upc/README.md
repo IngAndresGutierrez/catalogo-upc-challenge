@@ -186,7 +186,7 @@ Detalle por comando:
 npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
 npm run test:e2e               # E2E con Playwright (levanta la API y el Front si no están corriendo)
-npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2, @hu-e3)
+npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2, @hu-e3, @mej-01)
 npx playwright test --repeat-each=3 -c e2e # detectar pruebas inestables
 npm run report -w e2e          # reporte HTML del último run
 npm run lint && npm run typecheck
@@ -217,7 +217,7 @@ apps/web/                 Next.js 16 + shadcn/ui
   src/app/                rutas: (auth)/login y (protected)/products (listado, new, [id], [id]/edit)
   src/features/           auth, categories y products (api con TanStack Query, componentes, esquemas)
   src/lib/                cliente HTTP y configuración
-  src/components/         shadcn/ui, AppShell y código de barras UPC-A
+  src/components/         shadcn/ui, data-table (paginación, orden), AppShell y código de barras UPC-A
 e2e/                      Playwright: tests/, pages/ (page objects), support/
 docs/
   analisis-prueba.md      análisis del enunciado
@@ -250,6 +250,7 @@ Resumen. El detalle, con el contexto y la alternativa en producción, está en [
 - **D-19 · Permisos en la UI:** el manager no ve crear, editar ni eliminar, y si entra por URL ve un aviso. La autorización real la hace la API (403).
 - **D-20 · Compose de la solución:** incluye el compose entregado y agrega la API con healthcheck en un perfil opcional (`npm run stack:up`).
 - **D-21 · `/health` público:** sin token ni `X-Jwt-Secret`; responde 503 si la BD no contesta en 2 s.
+- **D-22 · Tabla paginada en el Front:** la API sigue devolviendo todos los productos (contrato del PDF). La tabla pagina de 10, 20 o 50 filas, ordena por columna y filtra por texto o categoría en el navegador.
 - **D-13 · Sesión en el navegador:** las rutas protegidas muestran un esqueleto hasta leer `localStorage`; la validación "instant" de Next 16 solo se aplica a los segmentos que la declaran.
 
 ## Uso de IA
