@@ -91,12 +91,14 @@ test.describe("HU-03 · Autenticación", { tag: "@hu-03" }, () => {
       await page.goto("/products");
       await page.reload();
       await expect(page).toHaveURL(/\/products$/);
-      await expect(new AppShell(page).header).toContainText(USERS.admin.username);
+      await expect(new AppShell(page).account).toHaveAccessibleName(
+        `Cuenta de ${USERS.admin.username} (Administrador)`,
+      );
     });
 
     test("HU-03 CA-6: al cerrar sesión se descarta el token y vuelvo al login", async ({ page }) => {
       await page.goto("/products");
-      await new AppShell(page).logout.click();
+      await new AppShell(page).logout();
 
       await expect(page).toHaveURL(/\/login$/);
       const token = await page.evaluate((key) => localStorage.getItem(key), SESSION_STORAGE_KEY);
@@ -112,9 +114,9 @@ test.describe("HU-03 · Autenticación", { tag: "@hu-03" }, () => {
 
     test("el encabezado muestra el usuario y su rol", async ({ page }) => {
       await page.goto("/products");
-      const header = new AppShell(page).header;
-      await expect(header).toContainText(USERS.manager.username);
-      await expect(header).toContainText("Gerencia");
+      const shell = new AppShell(page);
+      await expect(shell.account).toHaveAccessibleName(`Cuenta de ${USERS.manager.username} (Gerencia)`);
+      await expect(shell.header).toContainText("Gerencia");
     });
   });
 

@@ -45,7 +45,7 @@ test.describe("MEJ-02 · Reporte de la carga inicial", { tag: "@mej-02" }, () =>
   test("el encabezado entra en el ancho de un celular sin desplazamiento horizontal", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/load-report");
-    await expect(page.getByRole("button", { name: "Cerrar sesión" })).toBeInViewport();
+    await expect(page.getByRole("button", { name: /^Cuenta de / })).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
   });
 });
