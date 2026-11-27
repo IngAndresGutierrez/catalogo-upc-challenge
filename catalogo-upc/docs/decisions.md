@@ -105,3 +105,11 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
 
 ## D-19 · Permisos en la UI como complemento de la API (HU-04)
 - **Decisión:** la autorización real la hace el `RolesGuard` de la API (403). La UI usa un componente `<Can role="admin">` que oculta crear, editar y eliminar al manager. Si el manager escribe a mano `/products/new` o `/products/:id/edit`, la pantalla muestra que su rol no lo permite y no renderiza el formulario. El rol se lee del token solo para la UI; manipularlo en `localStorage` no da permisos, porque la API vuelve a validar la firma.
+
+## D-20 · Compose propio de la solución con la API como perfil opcional (HU-E2)
+- **Contexto:** HU-E2 pide usar `/health` como healthcheck en docker-compose. El README entregado permite copiar y extender el compose, y acordamos no modificar los archivos de la raíz.
+- **Decisión:** `catalogo-upc/docker-compose.yml` incluye el de la raíz (`include: ../docker-compose.yml`) y agrega el servicio `api`. Ese servicio se construye con `apps/api/Dockerfile`, espera a que la BD esté healthy, aplica las migraciones al arrancar y declara un healthcheck contra `GET /health`. Va en el perfil `api`: `npm run db:up` sigue levantando solo la BD, y `npm run stack:up` levanta la API en Docker.
+- **Imagen:** multi-stage sobre `node:22-alpine`. La imagen final conserva el CLI de Prisma para correr `migrate deploy` al arrancar; en producción las migraciones irían en un job aparte.
+
+## D-21 · /health público y sin X-Jwt-Secret
+- **Decisión:** `GET /health` no exige token ni `X-Jwt-Secret` (lo consulta Docker, que no tiene credenciales). Responde **200** si la API y la BD están arriba y **503** si la BD no responde (`SELECT 1` con un límite de 2 s). Así el healthcheck falla cuando la API no puede atender peticiones de verdad. No expone datos sensibles: solo estados, latencia, uptime y versión.
