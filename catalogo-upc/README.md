@@ -154,7 +154,8 @@ curl -s -X POST http://localhost:3000/products \
 npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
 npm run test:e2e               # E2E con Playwright (levanta la API y el Front si no están corriendo)
-npx playwright test --grep @hu-03 -c e2e   # E2E de una sola historia
+npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04)
+npx playwright test --repeat-each=3 -c e2e # detectar pruebas inestables
 npm run report -w e2e          # reporte HTML del último run
 npm run lint && npm run typecheck
 ```
@@ -211,6 +212,7 @@ Resumen. El detalle, con el contexto y la alternativa en producción, está en [
 - **D-16 · UPC duplicado → 409:** el Front revisa el listado completo antes de enviar; la restricción `UNIQUE` de la BD es la garantía final.
 - **D-17 · PUT y PATCH:** PUT reemplaza el producto completo; PATCH actualiza solo lo enviado.
 - **D-18 · Sin paginación:** se devuelven todos los productos y el Front filtra en el cliente.
+- **D-19 · Permisos en la UI:** el manager no ve crear, editar ni eliminar, y si entra por URL ve un aviso. La autorización real la hace la API (403).
 - **D-13 · Sesión en el navegador:** las rutas protegidas muestran un esqueleto hasta leer `localStorage`; la validación "instant" de Next 16 solo se aplica a los segmentos que la declaran.
 
 ## Uso de IA
