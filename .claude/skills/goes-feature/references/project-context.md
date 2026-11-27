@@ -37,6 +37,12 @@
 - Prisma **7.10.1** + `@prisma/adapter-pg` (Prisma 8 es RC). Cliente generado en `apps/api/src/generated/prisma` (`moduleFormat = "cjs"`).
 - `@nestjs/config@^4`: la v12 es ESM puro y rompe Nest 11.
 - Jest compila con `apps/api/tsconfig.spec.json` (CommonJS) para que el `import()` dinámico de Prisma funcione.
+- `@nestjs/jwt@11.0.2` (la v12 también es ESM puro). Regla: antes de instalar un paquete `@nestjs/*`, revisar con `npm view <pkg> type` que no sea `module`.
+- Next **16.4** (`cacheComponents`, `partialPrefetching`): leer `node_modules/next/dist/docs/` antes de usar APIs nuevas. El `.env` se carga en `next.config.ts` con `dotenv` (no con `loadEnvConfig`, que devuelve su caché). Las rutas protegidas usan `SessionGate` (`useSyncExternalStore`), no `use(browser())`; la validación instant es `manual-warning` (D-13).
+- React fijado en 19.3.1 en `apps/web` para no duplicarlo (si aparece "Cannot read properties of null (reading 'useState')" en Jest, hay dos copias de React).
+- Web: `lib/http-client.ts` concentra el contrato (X-Jwt-Secret siempre, Bearer en GET, `token` en el body de las escrituras); `lib/api.ts` exporta `api` y `sessionStore`; los datos van con TanStack Query (`features/<dominio>/api.ts` con `xxxKeys`).
+- E2E: workspace `@goes/e2e` (instalar con `--workspace=@goes/e2e`), con `support/env.ts`, `support/api.ts` (`apiLogin`), page objects en `pages/` y sesiones guardadas en `.auth/{admin,manager}.json` por el proyecto `setup`. Usar `test.use({ storageState: authFile("admin") })`.
+- Integración de la API: `test/create-test-app.ts` acepta `controllers` extra (sirve para probar guards con endpoints de prueba).
 - Integración de la API: `test/create-test-app.ts` (usa `configureApp` de `src/app.setup.ts`) contra `productos_upc_test`, que se recrea en `test/setup/global-setup.ts`.
 
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
