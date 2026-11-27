@@ -64,7 +64,7 @@ Las dos devuelven un resumen:
 }
 ```
 
-Todas las filas del CSV quedan guardadas tal como vienen en la tabla `product_import_rows`, con su estado y el motivo. Ver [D-01](docs/decisions.md#d-01--carga-del-csv-staging--normalización-t-00).
+Todas las filas del CSV quedan guardadas tal como vienen en la tabla `product_import_rows`, con su estado y el motivo. En el Front se consultan en **Carga inicial** (`/load-report`): resumen, filtro por estado (cargadas, normalizadas, rechazadas), motivo y línea original de cada fila. Ver [D-01](docs/decisions.md#d-01--carga-del-csv-staging--normalización-t-00).
 
 ### API en Docker con healthcheck (opcional)
 
@@ -126,6 +126,7 @@ Todas las peticiones llevan `X-Jwt-Secret`. En los GET el token va en `Authoriza
 |---|---|---|---|
 | GET | `/auth/login?username=&password=` | público | 200 `{ accessToken }` · 401 |
 | POST | `/load` | público, sin `X-Jwt-Secret` | 200 resumen de la carga |
+| GET | `/load/report` | admin, manager | 200 resumen y las 120 filas del CSV con estado y motivo |
 | GET | `/health` | público, sin `X-Jwt-Secret` | 200 si la API y la BD están arriba · 503 si la BD no responde |
 | GET | `/categories` | admin, manager | 200 |
 | GET | `/categories/:categoryCode/subcategories` | admin, manager | 200 · 404 |
@@ -186,7 +187,7 @@ Detalle por comando:
 npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
 npm run test:e2e               # E2E con Playwright (levanta la API y el Front si no están corriendo)
-npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2, @hu-e3, @mej-01)
+npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2, @hu-e3, @mej-01, @mej-02)
 npx playwright test --repeat-each=3 -c e2e # detectar pruebas inestables
 npm run report -w e2e          # reporte HTML del último run
 npm run lint && npm run typecheck
@@ -214,8 +215,8 @@ apps/api/                 NestJS
   src/cli/                comandos (db:load, support:password)
   test/                   pruebas de integración
 apps/web/                 Next.js 16 + shadcn/ui
-  src/app/                rutas: (auth)/login y (protected)/products (listado, new, [id], [id]/edit)
-  src/features/           auth, categories y products (api con TanStack Query, componentes, esquemas)
+  src/app/                rutas: (auth)/login y (protected)/products (listado, new, [id], [id]/edit) y load-report
+  src/features/           auth, categories, products y load-report (api con TanStack Query, componentes, esquemas)
   src/lib/                cliente HTTP y configuración
   src/components/         shadcn/ui, data-table (paginación, orden), AppShell y código de barras UPC-A
 e2e/                      Playwright: tests/, pages/ (page objects), support/
@@ -251,6 +252,7 @@ Resumen. El detalle, con el contexto y la alternativa en producción, está en [
 - **D-20 · Compose de la solución:** incluye el compose entregado y agrega la API con healthcheck en un perfil opcional (`npm run stack:up`).
 - **D-21 · `/health` público:** sin token ni `X-Jwt-Secret`; responde 503 si la BD no contesta en 2 s.
 - **D-22 · Tabla paginada en el Front:** la API sigue devolviendo todos los productos (contrato del PDF). La tabla pagina de 10, 20 o 50 filas, ordena por columna y filtra por texto o categoría en el navegador.
+- **D-23 · Reporte de la carga:** `GET /load/report` y la pantalla *Carga inicial* muestran qué pasó con cada fila del CSV, a partir del staging de D-01.
 - **D-13 · Sesión en el navegador:** las rutas protegidas muestran un esqueleto hasta leer `localStorage`; la validación "instant" de Next 16 solo se aplica a los segmentos que la declaran.
 
 ## Uso de IA
