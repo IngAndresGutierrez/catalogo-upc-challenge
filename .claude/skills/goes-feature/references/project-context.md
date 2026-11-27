@@ -52,6 +52,11 @@
 - E2E en paralelo: crear datos con `uniqueUpc()`/`uniqueName()` (`e2e/support/products.ts`) y limpiar en `afterEach`; comparar la UI con la respuesta que recibió la página (`page.waitForResponse`), no con una consulta aparte.
 - Locators de los Select: `getByRole('combobox', { name: 'Categoría', exact: true })` (sin `exact` también encuentra "Subcategoría"). Page objects en `e2e/pages/` (`ProductsPage`, `ProductFormPage`).
 
+## Lecciones de HU-04
+- Permisos en la UI con `<Can role="admin">` (`features/auth/components/can.tsx`) y `<Forbidden>` para las rutas de escritura; nunca props booleanas.
+- `npm run test:e2e -- <args>` no llega a Playwright: para `--repeat-each`, `--grep` y similares usar `npx playwright test ... -c e2e`.
+- Si el comportamiento de la API ya existe (lo hizo otra HU), su prueba no puede fallar primero: dejarlo anotado en "Uso de IA" en lugar de forzar una fase en rojo artificial.
+
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
 2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
