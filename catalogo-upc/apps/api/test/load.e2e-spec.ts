@@ -10,10 +10,13 @@ describe('HU-01 · Carga inicial (integración)', () => {
   let app: INestApplication<App>;
   let prisma: PrismaService;
 
+  // Otras suites pueden crear productos propios: se cuentan los que provienen del CSV.
   const counts = async () => ({
     categories: await prisma.category.count(),
     subcategories: await prisma.subcategory.count(),
-    products: await prisma.product.count(),
+    products: await prisma.product.count({
+      where: { importRows: { some: {} } },
+    }),
     importRows: await prisma.productImportRow.count(),
     users: await prisma.user.count(),
   });
@@ -113,10 +116,12 @@ describe('HU-01 · Carga inicial (integración)', () => {
   });
 
   it('HU-01 CA-5: dos cargas simultáneas tampoco duplican (advisory lock)', async () => {
+    const before = await prisma.product.count();
     await Promise.all([
       request(app.getHttpServer()).post('/load').expect(200),
       request(app.getHttpServer()).post('/load').expect(200),
     ]);
+    expect(await prisma.product.count()).toBe(before);
     expect((await counts()).products).toBe(114);
   });
 
