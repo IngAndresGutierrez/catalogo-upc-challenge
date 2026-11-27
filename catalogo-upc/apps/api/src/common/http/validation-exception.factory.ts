@@ -8,8 +8,13 @@ export function validationExceptionFactory(
 ): BadRequestException {
   const fields: Record<string, string> = {};
   for (const error of flatten(errors)) {
-    const [first] = Object.values(error.constraints ?? {});
-    if (first) fields[error.property] = first;
+    const constraints = error.constraints ?? {};
+    // Si el campo falta, "es obligatorio" es más útil que el error de formato.
+    const message =
+      constraints.isDefined ??
+      constraints.isNotEmpty ??
+      Object.values(constraints)[0];
+    if (message) fields[error.property] = message;
   }
   const payload: ValidationErrorPayload = {
     message: Object.values(fields).join('. '),

@@ -93,7 +93,11 @@ export class ProductsService {
       addedBy: current.addedBy,
       modifiedBy: current.modifiedBy,
     };
-    return this.replace(id, { ...currentInput, ...changes }, user);
+    // Los DTO de clase traen las propiedades no enviadas como undefined: no deben pisar lo guardado.
+    const sent = Object.fromEntries(
+      Object.entries(changes).filter(([, v]) => v !== undefined),
+    );
+    return this.replace(id, { ...currentInput, ...sent }, user);
   }
 
   async remove(id: number): Promise<void> {

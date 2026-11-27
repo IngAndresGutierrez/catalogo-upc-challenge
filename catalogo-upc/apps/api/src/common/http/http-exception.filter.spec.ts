@@ -70,6 +70,18 @@ describe('HttpExceptionFilter (D-11)', () => {
     });
   });
 
+  it('si falta el campo, el mensaje de obligatorio gana al de formato', () => {
+    const error = Object.assign(new ValidationError(), {
+      property: 'upcCode',
+      constraints: {
+        matches: 'upcCode debe tener exactamente 12 dígitos',
+        isNotEmpty: 'upcCode es obligatorio',
+      },
+    });
+    const { body } = run(filter, validationExceptionFactory([error]));
+    expect(body.fields).toEqual({ upcCode: 'upcCode es obligatorio' });
+  });
+
   it('un BadRequest simple no trae fields', () => {
     const { body } = run(filter, new BadRequestException('mal'));
     expect(body.fields).toBeUndefined();

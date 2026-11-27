@@ -347,6 +347,26 @@ describe('ProductsService', () => {
       });
     });
 
+    it('PATCH: ignora los campos presentes pero undefined (los DTO de clase los definen así)', async () => {
+      const { id } = await service.create(validInput(), ADMIN);
+      const patched = await service.patch(
+        id,
+        {
+          upcCode: undefined,
+          categoryCode: undefined,
+          upcDescription: 'Otra',
+          updatedDate: LATER,
+          modifiedBy: ADMIN.username,
+        },
+        ADMIN,
+      );
+      expect(patched).toMatchObject({
+        upcCode: '795106933306',
+        categoryCode: 'BEB',
+        upcDescription: 'Otra',
+      });
+    });
+
     it('HU-02 CA-3: editar un id inexistente → 404', async () => {
       await expect(
         service.replace(999, validInput(), ADMIN),
