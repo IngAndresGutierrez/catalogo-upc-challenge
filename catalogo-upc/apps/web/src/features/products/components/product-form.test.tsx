@@ -140,4 +140,57 @@ describe("ProductForm", () => {
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Connection terminated");
   });
+
+  describe("HU-E3: selección dependiente Categoría → SubCategoría", () => {
+    const subcategoryCombo = () => screen.getByRole("combobox", { name: "Subcategoría" });
+
+    it("CA-1: al cambiar la categoría se recargan las subcategorías", async () => {
+      setup();
+      await choose("Categoría", "BEB");
+      await userEvent.click(subcategoryCombo());
+      expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual([
+        "BEB-JUG",
+        "BEB-AGU",
+      ]);
+      await userEvent.keyboard("{Escape}");
+
+      await choose("Categoría", "LAC");
+      await userEvent.click(subcategoryCombo());
+      expect((await screen.findAllByRole("option")).map((o) => o.textContent)).toEqual(["LAC-LEC"]);
+    });
+
+    it("CA-2: al cambiar la categoría se limpia la subcategoría elegida (alta)", async () => {
+      const { onSubmit } = setup();
+      await userEvent.type(screen.getByLabelText("UpcCode"), "900000000001");
+      await choose("Categoría", "BEB");
+      await choose("Subcategoría", "BEB-JUG");
+      expect(subcategoryCombo()).toHaveTextContent("BEB-JUG");
+
+      await choose("Categoría", "LAC");
+      expect(subcategoryCombo()).toHaveTextContent("Elige una subcategoría");
+
+      await userEvent.click(screen.getByRole("button", { name: "Crear producto" }));
+      expect(await screen.findByText("Selecciona una subcategoría")).toBeInTheDocument();
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("CA-2: también se limpia al editar un producto ya clasificado", async () => {
+      const { onSubmit } = setup({
+        defaultValues: { ...empty, upcCode: "795106933306", categoryCode: "BEB", subcategoryCode: "BEB-JUG" },
+        submitLabel: "Guardar cambios",
+      });
+      expect(subcategoryCombo()).toHaveTextContent("BEB-JUG");
+
+      await choose("Categoría", "LAC");
+      expect(subcategoryCombo()).toHaveTextContent("Elige una subcategoría");
+
+      await choose("Subcategoría", "LAC-LEC");
+      await userEvent.click(screen.getByRole("button", { name: "Guardar cambios" }));
+      await waitFor(() =>
+        expect(onSubmit).toHaveBeenCalledWith(
+          expect.objectContaining({ categoryCode: "LAC", subcategoryCode: "LAC-LEC" }),
+        ),
+      );
+    });
+  });
 });
