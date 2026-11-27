@@ -8,6 +8,7 @@ const envSchema = z.object({
   PASSWORD_ENCRYPTION_KEY: z
     .string()
     .regex(/^[0-9a-f]{64}$/i, 'debe ser de 32 bytes en hex (64 caracteres)'),
+  JWT_SECRET: z.string().min(16, 'debe tener al menos 16 caracteres'),
   EXPOSE_ERROR_DETAILS: z
     .enum(['true', 'false'])
     .default('false')
