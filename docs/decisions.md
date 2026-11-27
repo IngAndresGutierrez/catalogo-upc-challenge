@@ -1,0 +1,52 @@
+# Supuestos y decisiones
+
+Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del enunciado que la origina (`.claude/skills/goes-feature/references/spec-traps.md`).
+
+## D-01 · Carga del CSV: staging + normalización (T-00)
+- **Contexto:** el PDF pide cargar "todas las filas tal como vienen" y además exige UPC único y campos obligatorios. El CSV trae 120 filas con duplicados, UPC inválidos, campos vacíos, una fila con 10 columnas y una fecha no ISO.
+- **Decisión:** cada fila cruda se guarda en `product_import_rows` con su número de línea, el texto original, el estado (`LOADED`, `NORMALIZED`, `REJECTED`) y los motivos. Así no se pierde ningún registro. Al catálogo pasan solo las filas válidas o normalizables:
+
+  | Caso | Tratamiento |
+  |---|---|
+  | Espacios alrededor de los campos | trim → `NORMALIZED` |
+  | Códigos en minúsculas (`lac`, `lac-yog`) | mayúsculas → `NORMALIZED` |
+  | Fila con 10 columnas (coma sin comillas en la descripción) | se unen las columnas 2 y 3 si con eso el UPC queda válido → `NORMALIZED` |
+  | UPC con letra `O` en vez de `0` | se reemplaza solo si el dígito verificador UPC-A resultante es válido → `NORMALIZED` |
+  | UPC de 11 dígitos (cero a la izquierda perdido por Excel) | se completa con `0` solo si el dígito verificador resultante es válido → `NORMALIZED` |
+  | UPC en notación científica (`4.24E+11`) | se perdió precisión, no se puede recuperar → `REJECTED` |
+  | Fecha `dd/MM/yyyy HH:mm` | se interpreta como UTC → `NORMALIZED` |
+  | CategoryCode vacío y la subcategoría pertenece a una sola categoría | se infiere la categoría → `NORMALIZED` |
+  | SubCategoryCode vacío | obligatorio, no se puede inferir → `REJECTED` |
+  | Subcategoría que contradice la categoría (`BEB` + `LAC-LEC`) | regla de negocio 3, no se sabe cuál dato es el erróneo → `REJECTED` |
+  | UPC repetido | gana la fila con `UpdatedDate` más reciente (si empatan, la primera); las demás → `REJECTED` |
+  | UpcDescription vacía | no es obligatoria según el PDF → se carga con advertencia |
+
+- **Pertenencia de las subcategorías:** cada subcategoría se asigna a la categoría que más filas válidas le dan (`LAC-LEC` → `LAC`).
+- **Idempotencia:** `upsert` por clave natural (código de categoría, código de subcategoría, UPC, número de línea, usuario) dentro de una transacción con `pg_advisory_xact_lock`, para que dos cargas simultáneas no choquen. Volver a cargar sincroniza los productos con el CSV, que es la fuente oficial.
+- **Alternativa en producción:** el mismo staging con una pantalla de revisión de rechazados.
+- **HU:** HU-01.
+
+## D-02 · Contraseñas con cifrado reversible (T-02)
+- **Contexto:** el PDF pide que soporte pueda leer la contraseña de un usuario desde la BD.
+- **Decisión:** se usa AES-256-GCM con IV aleatorio y la clave en `PASSWORD_ENCRYPTION_KEY`. La BD guarda `iv:authTag:ciphertext`, nunca el texto plano. Soporte la lee con `npm run support:password -- <usuario>`.
+- **Alternativa en producción:** hash con argon2id y un flujo de reseteo; nadie debería poder leer una contraseña.
+- **HU:** HU-01, HU-03.
+
+## D-03 · Mecanismo de carga: comando + endpoint
+- **Decisión:** un único `LoadService` expuesto como `npm run db:load` (comando documentado) y como `POST /load` sin token (lo permite el PDF). Playwright usa el endpoint para preparar datos.
+- **HU:** HU-01.
+
+## D-04 · UpcCode como BIGINT (T-01)
+- **Contexto:** el PDF pide guardar el UPC como numérico para que ocupe menos y se busque más rápido.
+- **Decisión:** columna `BIGINT` con `UNIQUE` y `CHECK (upc_code BETWEEN 0 AND 999999999999)`. La API lo expone siempre como un string de 12 dígitos (`padStart(12, '0')`), así no se pierden los ceros a la izquierda (`010433218194`). La validación de entrada es `^\d{12}$`. El dígito verificador **no** se exige en el CRUD (el PDF solo pide 12 dígitos); solo se usa en la carga para validar correcciones.
+- **HU:** HU-01, HU-02.
+
+## D-05 · Prisma 7 estable en lugar de Prisma 8
+- **Contexto:** el `latest` de npm es `8.0.0-rc.36` (release candidate).
+- **Decisión:** se fija Prisma **7.10.1**, la última versión estable, con `@prisma/adapter-pg`. En una prueba con plazo, la estabilidad pesa más que lo nuevo.
+
+## D-06 · Ids enteros autoincrementales
+- **Decisión:** las tablas usan `INT` autoincremental como PK, para no lidiar con `BigInt` en JSON en las rutas `/products/:id`. El volumen del catálogo no se acerca al límite. El UPC (clave de negocio) sí es `BIGINT`.
+
+## D-07 · Node 22 LTS
+- El PDF pide Node 20 o 22 LTS. Se fija 22 en `.nvmrc` y en `engines`.
