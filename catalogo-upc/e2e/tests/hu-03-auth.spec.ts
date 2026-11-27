@@ -65,22 +65,22 @@ test.describe("HU-03 · Autenticación", { tag: "@hu-03" }, () => {
     }) => {
       const login = new LoginPage(page);
       const loginRequest = page.waitForRequest((r) => r.url().includes("/auth/login"));
-      const categoriesRequest = page.waitForRequest((r) => r.url().endsWith("/categories"));
+      const productsRequest = page.waitForRequest((r) => r.url() === `${env.apiUrl}/products`);
 
       await login.login(USERS.admin.username, USERS.admin.password);
 
       expect((await loginRequest).headers()["x-jwt-secret"]).toBe(env.jwtSecret);
       await expect(page).toHaveURL(/\/products$/);
-      await expect(page.getByRole("heading", { name: "Catálogo de productos" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Productos", exact: true })).toBeVisible();
 
       const token = await page.evaluate((key) => localStorage.getItem(key), SESSION_STORAGE_KEY);
       expect(token).toBeTruthy();
       expect(decodeJwt(token!).payload.role).toBe("admin");
 
-      const headers = (await categoriesRequest).headers();
+      const headers = (await productsRequest).headers();
       expect(headers["x-jwt-secret"]).toBe(env.jwtSecret);
       expect(headers.authorization).toBe(`Bearer ${token}`);
-      await expect(page.getByRole("list", { name: "Categorías" }).getByRole("listitem")).toHaveCount(5);
+      await expect(page.getByRole("table")).toBeVisible();
     });
   });
 
