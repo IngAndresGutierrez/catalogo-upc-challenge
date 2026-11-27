@@ -58,7 +58,8 @@ cd catalogo-upc
 nvm use                 # Node 22 (.nvmrc)
 npm install
 npm run db:setup        # levanta PostgreSQL con el docker-compose de la raíz, migra y ejecuta la carga inicial
-npm run dev:api         # API en http://localhost:3000
+npm run dev:api         # API en http://localhost:3000   (terminal 1)
+npm run dev:web         # Front en http://localhost:3001 (terminal 2)
 ```
 
 Credenciales: `admin@prueba.local` / `Admin123!` (admin) · `manager@prueba.local` / `Manager123!` (manager).

@@ -27,8 +27,11 @@ Todos los comandos se ejecutan desde `catalogo-upc/`:
 nvm use                 # Node 22
 npm install             # instala los workspaces y genera el cliente de Prisma
 npm run db:setup        # levanta PostgreSQL, aplica migraciones y ejecuta la carga inicial
-npm run dev:api         # API en http://localhost:3000
+npm run dev:api         # API en http://localhost:3000   (terminal 1)
+npm run dev:web         # Front en http://localhost:3001 (terminal 2)
 ```
+
+Abre http://localhost:3001 e inicia sesión con alguna de las [credenciales de prueba](#credenciales-de-prueba).
 
 `db:setup` equivale a ejecutar estos pasos por separado:
 
@@ -82,6 +85,20 @@ docker compose -f ../docker-compose.yml --profile tools up -d    # http://localh
 | admin@prueba.local | Admin123! | admin | Consultar, crear, editar y eliminar |
 | manager@prueba.local | Manager123! | manager | Solo consultar |
 
+Ejemplo de login contra la API. Todas las peticiones llevan el header `X-Jwt-Secret` ([D-08](docs/decisions.md)):
+
+```bash
+curl -s -H "X-Jwt-Secret: goes-challenge-jwt-secret" \
+  "http://localhost:3000/auth/login?username=admin@prueba.local&password=Admin123!"
+# → { "accessToken": "eyJhbGciOiJIUzI1NiIs..." }
+
+TOKEN=...   # el accessToken anterior
+curl -s -H "X-Jwt-Secret: goes-challenge-jwt-secret" -H "Authorization: Bearer $TOKEN" \
+  http://localhost:3000/categories
+```
+
+En las lecturas (GET) el token va en `Authorization: Bearer`; en crear, editar y eliminar, en el body (campo `token`), como pide el PDF ([D-09](docs/decisions.md)).
+
 Soporte puede consultar la contraseña de un usuario que la olvidó:
 
 ```bash
@@ -97,16 +114,22 @@ npm run support:password -- admin@prueba.local
 | `CSV_PATH` | Ruta del CSV entregado (`../data/productos.csv` desde aquí), relativa a `apps/api` |
 | `PASSWORD_ENCRYPTION_KEY` | Clave AES-256-GCM para cifrar las contraseñas ([D-02](docs/decisions.md)) |
 | `EXPOSE_ERROR_DETAILS` | Incluir el detalle técnico en los errores 500 |
+| `JWT_SECRET` | Secreto HS256 de la API; debe coincidir con `NEXT_PUBLIC_JWT_SECRET` ([D-08](docs/decisions.md)) |
 | `API_PORT` / `WEB_PORT` | Puertos de la API y del Front |
 | `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_JWT_SECRET` | Configuración del Front |
 
 ## Pruebas
 
 ```bash
-npm run test                   # unitarias (Jest), todos los workspaces
+npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
+npm run test:e2e               # E2E con Playwright (levanta la API y el Front si no están corriendo)
+npx playwright test --grep @hu-03 -c e2e   # E2E de una sola historia
+npm run report -w e2e          # reporte HTML del último run
 npm run lint && npm run typecheck
 ```
+
+Antes de las E2E hay que tener la BD arriba (`npm run db:up`); la suite ejecuta la carga inicial por su cuenta. La primera vez hay que instalar el navegador con `npx playwright install chromium`.
 
 Cada prueba lleva en su nombre el criterio de aceptación que cubre (ej. `HU-01 CA-5: ...`). La trazabilidad completa está en [`docs/features/`](docs/features).
 
@@ -117,10 +140,18 @@ Cada prueba lleva en su nombre el criterio de aceptación que cubre (ej. `HU-01 
 catalogo-upc/             esta carpeta: toda la solución
 apps/api/                 NestJS
   prisma/                 esquema y migraciones
+  src/auth/               login, guards (X-Jwt-Secret, token, roles) y decoradores
+  src/categories/         consulta de categorías y subcategorías (solo lectura)
   src/load/               carga inicial (lector CSV, plan de importación, persistencia)
-  src/common/             UPC, cifrado
+  src/common/             UPC, cifrado, formato de errores
   src/cli/                comandos (db:load, support:password)
   test/                   pruebas de integración
+apps/web/                 Next.js 16 + shadcn/ui
+  src/app/                rutas: (auth)/login y (protected)/products
+  src/features/           auth y categories (api, componentes, sesión)
+  src/lib/                cliente HTTP y configuración
+  src/components/         shadcn/ui, AppShell y código de barras UPC-A
+e2e/                      Playwright: tests/, pages/ (page objects), support/
 docs/
   analisis-prueba.md      análisis del enunciado
   decisions.md            supuestos y decisiones
@@ -139,6 +170,12 @@ Resumen. El detalle, con el contexto y la alternativa en producción, está en [
 - **D-05 · Prisma 7.10 estable:** Prisma 8 todavía es release candidate.
 - **D-06 · Ids:** enteros autoincrementales.
 - **D-07 · Node 22 LTS.**
+- **D-08 · X-Jwt-Secret:** el Front lo envía en todas las peticiones, como pide el PDF, y la API exige que coincida con su propio `JWT_SECRET`. Así nadie puede fabricar un token con un secreto inventado.
+- **D-09 · Ubicación del token:** Bearer en las lecturas y `body.token` en las escrituras. Fuera de eso → 401.
+- **D-10 · Requisitos de autenticación cumplidos tal cual, con su riesgo documentado:** credenciales en la URL, mensajes que distinguen usuario inexistente de contraseña incorrecta, y token sin expiración.
+- **D-11 · Formato único de errores** (`statusCode`, `error`, `message`, `path`, `timestamp` y `fields` en las validaciones).
+- **D-12 · `@nestjs/jwt` 11:** la v12 es ESM puro.
+- **D-13 · Sesión en el navegador:** las rutas protegidas muestran un esqueleto hasta leer `localStorage`; la validación "instant" de Next 16 solo se aplica a los segmentos que la declaran.
 
 ## Uso de IA
 

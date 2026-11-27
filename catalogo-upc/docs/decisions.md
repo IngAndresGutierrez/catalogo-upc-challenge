@@ -73,3 +73,9 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
 
 ## D-12 · Versiones de librerías Nest compatibles con CJS
 - `@nestjs/jwt` se fija en **11.0.2**: la v12 es ESM puro, igual que `@nestjs/config@12` (D-05).
+
+## D-13 · Sesión en el navegador y validación de "instant navigation" de Next 16
+- **Contexto:** el PDF exige guardar el token en `localStorage`, que el servidor no puede leer. Next 16 (con `cacheComponents`) valida en desarrollo que cada página pueda prerenderizarse para navegar al instante.
+- **Decisión:** las rutas protegidas usan un `SessionGate` que en el servidor y durante la hidratación muestra un esqueleto y, ya en el navegador, decide entre el contenido y `/login` (`useSyncExternalStore`, sin errores de hidratación). Se configura `experimental.instantInsights.validationLevel: "manual-warning"`: solo se validan los segmentos que declaran `instant`, como el login (`instant = true`).
+- **Descartado:** `use(browser())` en el layout protegido. La guía de Next lo reserva para cuando el primer render del navegador no puede coincidir con el del servidor, y además rompía la validación del segmento.
+- **Alternativa en producción:** sesión en una cookie `httpOnly`, que permitiría verificarla en el servidor (proxy) y prerenderizar.
