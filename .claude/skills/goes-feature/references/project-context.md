@@ -62,6 +62,9 @@
 - La API en Docker ocupa el puerto 3000: apagarla (`stack:down`) antes de correr Playwright, cuyo `webServer` levanta la API local.
 - Toda dependencia inyectada con un token (`@Inject(TOKEN) opts: Tipo`) también necesita `import type` para el tipo.
 
+## Lecciones de HU-E3
+- Si la funcionalidad ya existe (la construyó otra HU), validar las pruebas nuevas con una **mutación**: quitar la línea clave, ver fallar la prueba y restaurar con `git checkout -- <archivo>` (comprobando antes con `git diff --quiet` que el archivo estaba limpio). Registrar la salida en la evidencia.
+
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
 2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
