@@ -1,0 +1,93 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+/// Categoría del catálogo (ej. BEB). Solo lectura desde la API.
+model Category {
+  id            Int           @id @default(autoincrement())
+  code          String        @unique
+  createdAt     DateTime      @default(now()) @map("created_at") @db.Timestamptz(0)
+  subcategories Subcategory[]
+
+  @@map("categories")
+}
+
+/// SubCategoría (ej. BEB-JUG). Pertenece a una única Categoría.
+model Subcategory {
+  id         Int       @id @default(autoincrement())
+  code       String    @unique
+  categoryId Int       @map("category_id")
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(0)
+  category   Category  @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  products   Product[]
+
+  @@index([categoryId])
+  @@map("subcategories")
+}
+
+/// Producto identificado por UPC. Pertenece a una sola SubCategoría (HU-01 CA-2).
+model Product {
+  id             Int          @id @default(autoincrement())
+  /// UPC-A de 12 dígitos guardado como numérico (D-04). Se expone con padStart(12, '0').
+  upcCode        BigInt       @unique @map("upc_code")
+  upcDescription String?      @map("upc_description")
+  subcategoryId  Int          @map("subcategory_id")
+  dateAdded      DateTime     @map("date_added") @db.Timestamptz(0)
+  updatedDate    DateTime     @map("updated_date") @db.Timestamptz(0)
+  addedBy        String       @map("added_by")
+  modifiedBy     String       @map("modified_by")
+  subcategory    Subcategory  @relation(fields: [subcategoryId], references: [id], onDelete: Restrict)
+  importRows     ProductImportRow[]
+
+  @@index([subcategoryId])
+  @@map("products")
+}
+
+enum UserRole {
+  admin
+  manager
+
+  @@map("user_role")
+}
+
+/// Usuarios del sistema. La contraseña se guarda cifrada de forma reversible (D-02).
+model User {
+  id                Int      @id @default(autoincrement())
+  username          String   @unique
+  passwordEncrypted String   @map("password_encrypted")
+  role              UserRole
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(0)
+
+  @@map("users")
+}
+
+enum ImportRowStatus {
+  LOADED
+  NORMALIZED
+  REJECTED
+
+  @@map("import_row_status")
+}
+
+/// Staging de la carga: TODAS las filas del CSV tal como vienen (D-01, HU-01 CA-3).
+model ProductImportRow {
+  id         Int             @id @default(autoincrement())
+  lineNumber Int             @unique @map("line_number")
+  sourceId   String?         @map("source_id")
+  rawLine    String          @map("raw_line")
+  status     ImportRowStatus
+  reasons    String[]        @default([])
+  productId  Int?            @map("product_id")
+  importedAt DateTime        @default(now()) @map("imported_at") @db.Timestamptz(0)
+  product    Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([productId])
+  @@index([status])
+  @@map("product_import_rows")
+}
