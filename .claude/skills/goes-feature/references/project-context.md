@@ -70,6 +70,11 @@
 - La cobertura global de la API en unitarias es baja por diseño (controllers y repositorios se prueban en integración): reportar la cobertura de los archivos de reglas.
 - ESLint ya ignora variables omitidas con rest (`const { token: _t, ...rest } = body`).
 
+## Lecciones de MEJ-01 (tabla de datos)
+- Listado con TanStack Table **8.21.3** (no la v9). Componentes genéricos en `apps/web/src/components/data-table/`: `DataTablePagination` y `SortableHeader` (con `ariaSort`).
+- La tabla pagina: en E2E, para encontrar una fila usar `ProductsPage.find(texto)` (filtra primero) y `expectTotal(n)` para el total; nunca contar todas las filas.
+- Mejoras fuera del PDF se documentan como `docs/features/MEJ-NN-*.md` con su decisión en `docs/decisions.md`.
+
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
 2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
