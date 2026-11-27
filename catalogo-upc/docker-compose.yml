@@ -1,0 +1,36 @@
+# Compose de la solución (D-20): incluye el docker-compose.yml entregado (sin modificarlo)
+# y agrega la API con un healthcheck contra GET /health (HU-E2).
+#   npm run stack:up    → BD + API en Docker (perfil "api")
+#   npm run db:up       → solo la BD (desarrollo local)
+name: prueba-upc
+
+include:
+  - path: ../docker-compose.yml
+    env_file: ../.env
+
+services:
+  api:
+    profiles: ["api"]
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: catalogo-upc-api
+    container_name: prueba-upc-api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-prueba}:${POSTGRES_PASSWORD:-prueba123}@db:5432/${POSTGRES_DB:-productos_upc}?schema=public
+      CSV_PATH: /data/productos.csv
+      API_PORT: "3000"
+    volumes:
+      - ../data:/data:ro
+    ports:
+      - "${API_DOCKER_PORT:-3000}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+      start_period: 30s

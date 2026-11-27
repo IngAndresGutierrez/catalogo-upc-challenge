@@ -19,6 +19,9 @@
     "support:password": "npm run support:password -w apps/api --",
     "db:setup": "npm run db:up && npm run db:migrate && npm run db:load",
     "test:e2e": "npm run test -w e2e",
-    "dev:web": "npm run dev -w apps/web"
+    "dev:web": "npm run dev -w apps/web",
+    "stack:up": "docker compose --profile api up -d --build --wait",
+    "stack:down": "docker compose --profile api down",
+    "stack:health": "docker inspect --format '{{.State.Health.Status}}' prueba-upc-api"
   }
 }
