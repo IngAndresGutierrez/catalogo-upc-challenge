@@ -25,9 +25,9 @@ export function UserMenu() {
         <span className="text-sm font-medium">{session.user.username}</span>
         <Badge variant="secondary">{ROLE_LABEL[session.user.role]}</Badge>
       </div>
-      <Button variant="outline" size="sm" onClick={handleSignOut}>
+      <Button variant="outline" size="sm" onClick={handleSignOut} aria-label="Cerrar sesión">
         <LogOutIcon data-icon="inline-start" />
-        Cerrar sesión
+        <span className="hidden sm:inline">Cerrar sesión</span>
       </Button>
     </div>
   );
