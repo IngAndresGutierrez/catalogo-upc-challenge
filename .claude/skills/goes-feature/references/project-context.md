@@ -57,6 +57,11 @@
 - `npm run test:e2e -- <args>` no llega a Playwright: para `--repeat-each`, `--grep` y similares usar `npx playwright test ... -c e2e`.
 - Si el comportamiento de la API ya existe (lo hizo otra HU), su prueba no puede fallar primero: dejarlo anotado en "Uso de IA" en lugar de forzar una fase en rojo artificial.
 
+## Lecciones de HU-E2
+- Docker: `catalogo-upc/docker-compose.yml` incluye el compose de la raíz y agrega `api` en el perfil `api` (`npm run stack:up|stack:down|stack:health`). `stack:down` también apaga la BD; después de usarlo, `npm run db:up` antes de las pruebas.
+- La API en Docker ocupa el puerto 3000: apagarla (`stack:down`) antes de correr Playwright, cuyo `webServer` levanta la API local.
+- Toda dependencia inyectada con un token (`@Inject(TOKEN) opts: Tipo`) también necesita `import type` para el tipo.
+
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
 2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
