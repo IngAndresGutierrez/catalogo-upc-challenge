@@ -168,7 +168,7 @@ curl -s -X POST http://localhost:3000/products \
 npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
 npm run test:e2e               # E2E con Playwright (levanta la API y el Front si no están corriendo)
-npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2)
+npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2, @hu-e3)
 npx playwright test --repeat-each=3 -c e2e # detectar pruebas inestables
 npm run report -w e2e          # reporte HTML del último run
 npm run lint && npm run typecheck
