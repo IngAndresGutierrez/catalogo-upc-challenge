@@ -124,3 +124,10 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
   - Al cambiar el filtro se vuelve a la página 1.
 - **Versión:** `@tanstack/react-table` **8.21.3**, no la v9 (agosto de 2026, API nueva). Es el mismo criterio que con Prisma (D-05).
 - **Alternativa en producción:** paginación en la API (`?page&pageSize`) cuando el catálogo crezca.
+
+## D-23 · Reporte de la carga inicial (MEJ-02)
+- **Contexto:** la carga guarda las 120 filas del CSV en `product_import_rows` con su estado y motivos (D-01), pero solo se veían en la respuesta de `POST /load` o en la BD.
+- **Decisión:**
+  - `GET /load/report` (token requerido; admin y manager, porque es solo lectura) devuelve el resumen y las filas ordenadas por línea: línea, Id de origen, estado, motivos, texto original y el producto vinculado si lo hay.
+  - El Front lo muestra en `/load-report`, con tarjetas de resumen, un filtro por estado y la tabla paginada de MEJ-01. Se llega desde el encabezado ("Carga inicial").
+- **Sin cambios de esquema:** se lee el staging que ya existe.
