@@ -102,3 +102,6 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
 
 ## D-18 · Listado completo sin paginación (T-12)
 - **Decisión:** `GET /products` devuelve todos los productos (CA-1), ordenados por id, con un solo query (`include` de subcategoría y categoría, sin N+1). El Front filtra en el cliente por descripción o UPC. Con 114 filas no hace falta paginar.
+
+## D-19 · Permisos en la UI como complemento de la API (HU-04)
+- **Decisión:** la autorización real la hace el `RolesGuard` de la API (403). La UI usa un componente `<Can role="admin">` que oculta crear, editar y eliminar al manager. Si el manager escribe a mano `/products/new` o `/products/:id/edit`, la pantalla muestra que su rol no lo permite y no renderiza el formulario. El rol se lee del token solo para la UI; manipularlo en `localStorage` no da permisos, porque la API vuelve a validar la firma.
