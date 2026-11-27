@@ -164,6 +164,24 @@ curl -s -X POST http://localhost:3000/products \
 
 ## Pruebas
 
+Todas las pruebas Jest (HU-E1) se corren con un solo comando. Las de integración necesitan la BD arriba (`npm run db:up`):
+
+```bash
+npm run test:jest              # todas las pruebas Jest: unitarias de API y Front + integración de la API
+npm run test:cov               # cobertura de las unitarias (API y Front)
+```
+
+Cobertura mínima que pide HU-E1 y dónde está:
+
+| Área | Pruebas |
+|---|---|
+| Campos obligatorios | `apps/api/src/products/dto/create-product.dto.spec.ts` (sin BD), `apps/web/.../product-form.test.tsx`, `apps/api/test/products.e2e-spec.ts` |
+| UPC único | `apps/api/src/products/products.service.spec.ts`, `apps/web/src/features/products/upc-availability.test.ts`, `apps/api/test/products.e2e-spec.ts` |
+| Login | `apps/api/src/auth/auth.service.spec.ts`, `apps/api/src/auth/guards/*.spec.ts`, `apps/web/src/features/auth/**/*.test.ts(x)`, `apps/api/test/auth.e2e-spec.ts` |
+| Permisos por rol | `apps/api/src/auth/guards/roles.guard.spec.ts`, `apps/web/.../can.test.tsx`, `apps/api/test/manager.e2e-spec.ts` |
+
+Detalle por comando:
+
 ```bash
 npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
