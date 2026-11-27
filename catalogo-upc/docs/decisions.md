@@ -79,3 +79,26 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
 - **Decisión:** las rutas protegidas usan un `SessionGate` que en el servidor y durante la hidratación muestra un esqueleto y, ya en el navegador, decide entre el contenido y `/login` (`useSyncExternalStore`, sin errores de hidratación). Se configura `experimental.instantInsights.validationLevel: "manual-warning"`: solo se validan los segmentos que declaran `instant`, como el login (`instant = true`).
 - **Descartado:** `use(browser())` en el layout protegido. La guía de Next lo reserva para cuando el primer render del navegador no puede coincidir con el del servidor, y además rompía la validación del segmento.
 - **Alternativa en producción:** sesión en una cookie `httpOnly`, que permitiría verificarla en el servidor (proxy) y prerenderizar.
+
+## D-14 · Eliminar: GET del PDF y DELETE (T-07)
+- **Contexto:** el PDF pide `GET /products/:id/delete` "usado desde un enlace de la tabla". Un GET que borra puede dispararse por el prefetch de los enlaces de Next.js, por crawlers o desde el historial.
+- **Decisión:** la API expone `GET /products/:id/delete` (contrato del PDF, token en `Authorization: Bearer` porque es un GET, D-09) y `DELETE /products/:id` (token en el body, como el resto de escrituras). Ambas exigen rol admin y responden 204. El Front elimina con un botón y un diálogo de confirmación que llama a `DELETE`; nunca usa un `<Link>`.
+- **HU:** HU-02.
+
+## D-15 · Auditoría enviada por el Front, validada por la API (T-09)
+- **Contexto:** HU-02 CA-7 pide que el formulario envíe `dateAdded`, `addedBy`, `updatedDate` y `modifiedBy` tal como el usuario los ve. Sin control, la auditoría se puede falsear.
+- **Decisión:** el formulario muestra los 4 campos (solo lectura) precargados y los envía. La API los exige con formato ISO 8601 UTC (`YYYY-MM-DDTHH:mm:ssZ`) y además valida:
+  - Al crear: `addedBy` y `modifiedBy` deben ser el usuario del token.
+  - Al editar: `modifiedBy` debe ser el usuario del token; `dateAdded` y `addedBy` no pueden cambiar respecto a lo guardado.
+  - `updatedDate` no puede ser anterior a `dateAdded`.
+  - Si algo falla → 400 indicando el campo.
+- **Alternativa en producción:** la API calcula la auditoría (usuario del token y hora del servidor) y el Front solo la muestra.
+
+## D-16 · UpcCode duplicado → 409 Conflict (T-10)
+- **Decisión:** el Front descarga el listado completo y avisa antes de enviar (CA-5). La garantía real es la restricción `UNIQUE` de la BD: un UPC repetido, incluso por una condición de carrera entre dos admins, responde **409** con `fields.upcCode`.
+
+## D-17 · PUT y PATCH
+- **Decisión:** `PUT /products/:id` reemplaza el producto completo (mismos campos obligatorios que al crear). `PATCH /products/:id` actualiza solo los campos enviados, pero siempre exige `updatedDate` y `modifiedBy`. El Front usa PUT. El `id` debe ser un entero positivo (400 si no lo es).
+
+## D-18 · Listado completo sin paginación (T-12)
+- **Decisión:** `GET /products` devuelve todos los productos (CA-1), ordenados por id, con un solo query (`include` de subcategoría y categoría, sin N+1). El Front filtra en el cliente por descripción o UPC. Con 114 filas no hace falta paginar.
