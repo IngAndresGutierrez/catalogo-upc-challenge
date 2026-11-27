@@ -44,6 +44,14 @@
 - E2E: workspace `@goes/e2e` (instalar con `--workspace=@goes/e2e`), con `support/env.ts`, `support/api.ts` (`apiLogin`), page objects en `pages/` y sesiones guardadas en `.auth/{admin,manager}.json` por el proyecto `setup`. Usar `test.use({ storageState: authFile("admin") })`.
 - Integración de la API: `test/create-test-app.ts` (usa `configureApp` de `src/app.setup.ts`; acepta `controllers` extra para probar guards con endpoints de prueba) contra `productos_upc_test`, que se recrea en `test/setup/global-setup.ts`.
 
+## Lecciones de HU-02
+- Encadenar los checks con `&&` (nunca `;`) antes de cada commit: un `grep` al final de una cadena con `;` esconde fallos.
+- Interfaces usadas en firmas decoradas de Nest (`@CurrentUser() user: AuthUser`) → `import type` (TS1272 con `isolatedModules`).
+- Los DTO de clase traen como `undefined` las propiedades no enviadas (`useDefineForClassFields`): filtrarlas antes de hacer *spread* (PATCH).
+- Suites de integración aisladas: cada una borra lo que crea; nunca afirmar conteos absolutos de tablas que otra suite puede tocar.
+- E2E en paralelo: crear datos con `uniqueUpc()`/`uniqueName()` (`e2e/support/products.ts`) y limpiar en `afterEach`; comparar la UI con la respuesta que recibió la página (`page.waitForResponse`), no con una consulta aparte.
+- Locators de los Select: `getByRole('combobox', { name: 'Categoría', exact: true })` (sin `exact` también encuentra "Subcategoría"). Page objects en `e2e/pages/` (`ProductsPage`, `ProductFormPage`).
+
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
 2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
