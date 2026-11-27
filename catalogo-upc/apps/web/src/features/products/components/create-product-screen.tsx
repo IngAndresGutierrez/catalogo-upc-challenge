@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
+import { Can } from "@/features/auth/components/can";
+import { Forbidden } from "@/features/auth/components/forbidden";
 import { useSession } from "@/features/auth/session-provider";
 import { nowIsoUtc } from "@/lib/dates";
 import { useCreateProduct, useUpcAvailability } from "../api";
@@ -12,6 +14,14 @@ import { PageHeader } from "./page-header";
 import { ProductForm } from "./product-form";
 
 export function CreateProductScreen() {
+  return (
+    <Can role="admin" fallback={<Forbidden description="Solo el rol administrador puede crear productos." />}>
+      <CreateProduct />
+    </Can>
+  );
+}
+
+function CreateProduct() {
   const router = useRouter();
   const { session } = useSession();
   const createProduct = useCreateProduct();

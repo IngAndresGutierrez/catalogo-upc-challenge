@@ -5,6 +5,8 @@ import { useMemo } from "react";
 import { toast } from "sonner";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Can } from "@/features/auth/components/can";
+import { Forbidden } from "@/features/auth/components/forbidden";
 import { useSession } from "@/features/auth/session-provider";
 import { nowIsoUtc } from "@/lib/dates";
 import { useProduct, useUpcAvailability, useUpdateProduct } from "../api";
@@ -18,7 +20,11 @@ export function EditProductScreen() {
   const params = useParams<{ id: string }>();
   const id = parseProductId(params.id);
   if (id === null) return <ProductNotFound message={`El producto ${params.id} no existe`} />;
-  return <EditProduct id={id} />;
+  return (
+    <Can role="admin" fallback={<Forbidden description="Solo el rol administrador puede editar productos." />}>
+      <EditProduct id={id} />
+    </Can>
+  );
 }
 
 function EditProduct({ id }: { id: number }) {

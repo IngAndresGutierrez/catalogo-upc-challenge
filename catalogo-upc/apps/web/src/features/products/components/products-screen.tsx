@@ -4,6 +4,7 @@ import { PlusIcon } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Can } from "@/features/auth/components/can";
 import { useProducts } from "../api";
 import { PageHeader } from "./page-header";
 import { ProductsTable } from "./products-table";
@@ -15,12 +16,14 @@ export function ProductsScreen() {
   return (
     <>
       <PageHeader title="Productos" description="Catálogo de productos identificados por UPC.">
-        <Button asChild>
-          <Link href="/products/new">
-            <PlusIcon data-icon="inline-start" />
-            Nuevo producto
-          </Link>
-        </Button>
+        <Can role="admin">
+          <Button asChild>
+            <Link href="/products/new">
+              <PlusIcon data-icon="inline-start" />
+              Nuevo producto
+            </Link>
+          </Button>
+        </Can>
       </PageHeader>
       {error ? (
         <ProductQueryError error={error} />

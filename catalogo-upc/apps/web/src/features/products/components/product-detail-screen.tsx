@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { UpcBarcode } from "@/components/upc/upc-barcode";
+import { Can } from "@/features/auth/components/can";
 import { formatDateTime } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useProduct } from "../api";
@@ -48,18 +49,20 @@ function ProductDetail({ id }: { id: number }) {
             Volver
           </Link>
         </Button>
-        <Button variant="outline" asChild>
-          <Link href={`/products/${id}/edit`}>
-            <PencilIcon data-icon="inline-start" />
-            Editar
-          </Link>
-        </Button>
-        <DeleteProductDialog product={product} onDeleted={() => router.replace("/products")}>
-          <Button variant="destructive">
-            <Trash2Icon data-icon="inline-start" />
-            Eliminar
+        <Can role="admin">
+          <Button variant="outline" asChild>
+            <Link href={`/products/${id}/edit`}>
+              <PencilIcon data-icon="inline-start" />
+              Editar
+            </Link>
           </Button>
-        </DeleteProductDialog>
+          <DeleteProductDialog product={product} onDeleted={() => router.replace("/products")}>
+            <Button variant="destructive">
+              <Trash2Icon data-icon="inline-start" />
+              Eliminar
+            </Button>
+          </DeleteProductDialog>
+        </Can>
       </PageHeader>
 
       <Card>

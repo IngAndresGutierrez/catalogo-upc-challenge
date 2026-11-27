@@ -15,6 +15,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { Can } from "@/features/auth/components/can";
 import { formatDateTime } from "@/lib/dates";
 import type { Product } from "../types";
 import { DeleteProductDialog } from "./delete-product-dialog";
@@ -95,16 +96,18 @@ export function ProductsTable({ products }: { products: Product[] }) {
                             <EyeIcon />
                           </Link>
                         </Button>
-                        <Button variant="ghost" size="icon-sm" asChild>
-                          <Link href={`/products/${product.id}/edit`} aria-label={`Editar ${name}`}>
-                            <PencilIcon />
-                          </Link>
-                        </Button>
-                        <DeleteProductDialog product={product}>
-                          <Button variant="ghost" size="icon-sm" aria-label={`Eliminar ${name}`}>
-                            <Trash2Icon />
+                        <Can role="admin">
+                          <Button variant="ghost" size="icon-sm" asChild>
+                            <Link href={`/products/${product.id}/edit`} aria-label={`Editar ${name}`}>
+                              <PencilIcon />
+                            </Link>
                           </Button>
-                        </DeleteProductDialog>
+                          <DeleteProductDialog product={product}>
+                            <Button variant="ghost" size="icon-sm" aria-label={`Eliminar ${name}`}>
+                              <Trash2Icon />
+                            </Button>
+                          </DeleteProductDialog>
+                        </Can>
                       </div>
                     </TableCell>
                   </TableRow>
