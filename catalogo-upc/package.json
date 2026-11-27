@@ -22,6 +22,8 @@
     "dev:web": "npm run dev -w apps/web",
     "stack:up": "docker compose --profile api up -d --build --wait",
     "stack:down": "docker compose --profile api down",
-    "stack:health": "docker inspect --format '{{.State.Health.Status}}' prueba-upc-api"
+    "stack:health": "docker inspect --format '{{.State.Health.Status}}' prueba-upc-api",
+    "test:jest": "npm run test -w apps/api && npm run test -w apps/web && npm run test:e2e -w apps/api",
+    "test:cov": "npm run test:cov -w apps/api && npm run test:cov -w apps/web"
   }
 }
