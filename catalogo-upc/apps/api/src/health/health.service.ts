@@ -49,10 +49,21 @@ export class HealthService {
     } catch (error) {
       return {
         status: 'down',
-        error: error instanceof Error ? error.message : String(error),
+        error: lastLine(error instanceof Error ? error.message : String(error)),
       };
     } finally {
       clearTimeout(timer);
     }
   }
+}
+
+/** Prisma antepone líneas de contexto; la causa útil para un operador es la última. */
+function lastLine(message: string): string {
+  return (
+    message
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean)
+      .at(-1) ?? message
+  );
 }

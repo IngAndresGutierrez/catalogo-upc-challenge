@@ -42,6 +42,19 @@ describe('HealthService (HU-E2)', () => {
     });
   });
 
+  it('resume en una línea los errores multilínea de Prisma', async () => {
+    const prismaMessage =
+      "\nInvalid `prisma.$queryRaw()` invocation:\n\n\nRaw query failed. Code: `N/A`. Message: `Can't reach database server at db`";
+    const report = await serviceWith(() =>
+      Promise.reject(new Error(prismaMessage)),
+    ).check();
+    expect(report.database).toEqual({
+      status: 'down',
+      error:
+        "Raw query failed. Code: `N/A`. Message: `Can't reach database server at db`",
+    });
+  });
+
   it('BD que no responde a tiempo → down sin dejar colgado el healthcheck', async () => {
     const started = Date.now();
     const report = await serviceWith(() => new Promise(() => {}), 50).check();
