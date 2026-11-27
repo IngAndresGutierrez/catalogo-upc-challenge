@@ -19,7 +19,9 @@ export class PasswordCipher {
 
   constructor(keyHex: string) {
     if (!KEY_HEX.test(keyHex)) {
-      throw new Error('PASSWORD_ENCRYPTION_KEY debe ser de 32 bytes en hex (64 caracteres)');
+      throw new Error(
+        'PASSWORD_ENCRYPTION_KEY debe ser de 32 bytes en hex (64 caracteres)',
+      );
     }
     this.key = Buffer.from(keyHex, 'hex');
   }
@@ -28,20 +30,29 @@ export class PasswordCipher {
     const iv = randomBytes(IV_BYTES);
     const cipher = createCipheriv(ALGORITHM, this.key, iv);
     const data = Buffer.concat([cipher.update(plain, 'utf8'), cipher.final()]);
-    return [iv, cipher.getAuthTag(), data].map((b) => b.toString('base64')).join(':');
+    return [iv, cipher.getAuthTag(), data]
+      .map((b) => b.toString('base64'))
+      .join(':');
   }
 
   decrypt(encrypted: string): string {
-    const [iv, tag, data] = encrypted.split(':').map((p) => Buffer.from(p, 'base64'));
-    if (!iv || !tag || !data) throw new Error('Formato de contraseña cifrada inválido');
+    const [iv, tag, data] = encrypted
+      .split(':')
+      .map((p) => Buffer.from(p, 'base64'));
+    if (!iv || !tag || !data)
+      throw new Error('Formato de contraseña cifrada inválido');
     const decipher = createDecipheriv(ALGORITHM, this.key, iv);
     decipher.setAuthTag(tag);
-    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString(
+      'utf8',
+    );
   }
 
   matches(plain: string, encrypted: string): boolean {
     const expected = Buffer.from(this.decrypt(encrypted), 'utf8');
     const actual = Buffer.from(plain, 'utf8');
-    return expected.length === actual.length && timingSafeEqual(expected, actual);
+    return (
+      expected.length === actual.length && timingSafeEqual(expected, actual)
+    );
   }
 }

@@ -16,7 +16,8 @@ export function hasValidUpcCheckDigit(value: string): boolean {
   const digits = [...value].map(Number);
   const odd = digits.slice(0, 11).filter((_, i) => i % 2 === 0);
   const even = digits.slice(0, 11).filter((_, i) => i % 2 === 1);
-  const sum = 3 * odd.reduce((a, b) => a + b, 0) + even.reduce((a, b) => a + b, 0);
+  const sum =
+    3 * odd.reduce((a, b) => a + b, 0) + even.reduce((a, b) => a + b, 0);
   return (10 - (sum % 10)) % 10 === digits[11];
 }
 

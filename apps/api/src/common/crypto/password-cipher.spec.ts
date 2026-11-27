@@ -20,7 +20,11 @@ describe('PasswordCipher (D-02, HU-01 CA-6)', () => {
 
   it('detecta un cifrado manipulado (GCM autentica)', () => {
     const [iv, tag, data] = cipher.encrypt('Admin123!').split(':');
-    const tampered = [iv, tag, Buffer.from('x' + data, 'base64').toString('base64')].join(':');
+    const tampered = [
+      iv,
+      tag,
+      Buffer.from('x' + data, 'base64').toString('base64'),
+    ].join(':');
     expect(() => cipher.decrypt(tampered)).toThrow();
   });
 
