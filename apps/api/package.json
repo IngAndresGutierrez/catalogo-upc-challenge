@@ -22,7 +22,9 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
     "prisma:migrate:dev": "prisma migrate dev",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "load": "nest build && node dist/cli/load.js",
+    "support:password": "nest build && node dist/cli/support-password.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",
