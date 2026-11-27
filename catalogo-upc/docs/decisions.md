@@ -113,3 +113,14 @@ Registro de decisiones técnicas. Cada entrada enlaza la trampa o conflicto del 
 
 ## D-21 · /health público y sin X-Jwt-Secret
 - **Decisión:** `GET /health` no exige token ni `X-Jwt-Secret` (lo consulta Docker, que no tiene credenciales). Responde **200** si la API y la BD están arriba y **503** si la BD no responde (`SELECT 1` con un límite de 2 s). Así el healthcheck falla cuando la API no puede atender peticiones de verdad. No expone datos sensibles: solo estados, latencia, uptime y versión.
+
+## D-22 · Paginación en el Front y tabla de datos (mejora posterior a las HU)
+- **Contexto:** con 114 productos el listado era largo de recorrer. El PDF pide que `GET /products` liste todos los productos (HU-02 CA-1) y que el Front revise el UPC contra el listado completo (CA-5).
+- **Decisión:** la API no cambia y sigue devolviendo todo. La tabla pagina, ordena y filtra en el navegador con TanStack Table (patrón data-table de shadcn):
+  - 10, 20 o 50 filas por página, con primera, anterior, siguiente y última.
+  - Texto "Mostrando 1–10 de 114".
+  - Columnas ordenables.
+  - Búsqueda por descripción o UPC y filtro por categoría, aplicados sobre todo el catálogo.
+  - Al cambiar el filtro se vuelve a la página 1.
+- **Versión:** `@tanstack/react-table` **8.21.3**, no la v9 (agosto de 2026, API nueva). Es el mismo criterio que con Prisma (D-05).
+- **Alternativa en producción:** paginación en la API (`?page&pageSize`) cuando el catálogo crezca.
