@@ -111,10 +111,11 @@ export class CatalogImportRepository {
         lineNumber,
         productId: upcCode === null ? null : (productIds.get(upcCode) ?? null),
       };
+      // Cada carga actualiza importedAt: el reporte muestra la fecha de la última (MEJ-02).
       await tx.productImportRow.upsert({
         where: { lineNumber },
         create: data,
-        update: data,
+        update: { ...data, importedAt: new Date() },
       });
     }
   }
