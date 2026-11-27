@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.next/
+out/
+coverage/
+playwright-report/
+test-results/
+blob-report/
+e2e/.auth/
+*.log
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
