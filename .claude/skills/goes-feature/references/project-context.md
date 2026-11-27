@@ -65,6 +65,11 @@
 ## Lecciones de HU-E3
 - Si la funcionalidad ya existe (la construyó otra HU), validar las pruebas nuevas con una **mutación**: quitar la línea clave, ver fallar la prueba y restaurar con `git checkout -- <archivo>` (comprobando antes con `git diff --quiet` que el archivo estaba limpio). Registrar la salida en la evidencia.
 
+## Lecciones de HU-E1
+- `npm run test:jest` corre todo Jest (unitarias de API y web + integración de la API); `npm run test:cov` da la cobertura de las unitarias.
+- La cobertura global de la API en unitarias es baja por diseño (controllers y repositorios se prueban en integración): reportar la cobertura de los archivos de reglas.
+- ESLint ya ignora variables omitidas con rest (`const { token: _t, ...rest } = body`).
+
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
 2. Web: `npx create-next-app@latest apps/web --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --skip-install`, luego `npx shadcn@latest init` dentro de `apps/web`. Script `dev` con `-p 3001`.
