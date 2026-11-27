@@ -9,5 +9,6 @@ describe("fechas", () => {
 
   it("formatDateTime muestra la fecha en UTC, legible y sin depender de la zona del navegador", () => {
     expect(formatDateTime("2026-01-15T14:30:00Z")).toBe("15 ene 2026, 14:30 UTC");
+    expect(formatDateTime("2026-04-20T00:34:26Z")).toBe("20 abr 2026, 00:34 UTC");
   });
 });

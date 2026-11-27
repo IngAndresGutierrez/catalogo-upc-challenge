@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import { CatalogOverview } from "@/features/categories/components/catalog-overview";
+import { ProductsScreen } from "@/features/products/components/products-screen";
 
 export const metadata: Metadata = { title: "Productos" };
 
 export default function ProductsPage() {
-  return <CatalogOverview />;
+  return <ProductsScreen />;
 }

@@ -4,10 +4,13 @@ export function nowIsoUtc(): string {
 }
 
 const display = new Intl.DateTimeFormat("es", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
   hourCycle: "h23",
+  timeZone: "UTC",
 });
 
 /** Fecha legible para tablas y detalle. Siempre en UTC, igual que en la API. */
