@@ -66,6 +66,19 @@ Las dos devuelven un resumen:
 
 Todas las filas del CSV quedan guardadas tal como vienen en la tabla `product_import_rows`, con su estado y el motivo. Ver [D-01](docs/decisions.md#d-01--carga-del-csv-staging--normalización-t-00).
 
+### API en Docker con healthcheck (opcional)
+
+`docker-compose.yml` de esta carpeta incluye el compose entregado, sin modificarlo, y agrega la API en el perfil `api`. La API se construye con `apps/api/Dockerfile`, aplica las migraciones al arrancar y su healthcheck consulta `GET /health`.
+
+```bash
+npm run stack:up        # construye y levanta BD + API; espera a que ambas estén healthy
+npm run stack:health    # healthy | unhealthy | starting
+curl http://localhost:3000/health
+npm run stack:down      # apaga la API y también la BD (están en el mismo proyecto de compose)
+```
+
+La API de Docker usa el puerto 3000: detén `npm run dev:api` antes, o usa otro puerto con `API_DOCKER_PORT=3100 npm run stack:up`. Si la BD deja de responder, `/health` devuelve 503 y el contenedor pasa a `unhealthy`.
+
 ### Reiniciar desde cero
 
 ```bash
@@ -113,6 +126,7 @@ Todas las peticiones llevan `X-Jwt-Secret`. En los GET el token va en `Authoriza
 |---|---|---|---|
 | GET | `/auth/login?username=&password=` | público | 200 `{ accessToken }` · 401 |
 | POST | `/load` | público, sin `X-Jwt-Secret` | 200 resumen de la carga |
+| GET | `/health` | público, sin `X-Jwt-Secret` | 200 si la API y la BD están arriba · 503 si la BD no responde |
 | GET | `/categories` | admin, manager | 200 |
 | GET | `/categories/:categoryCode/subcategories` | admin, manager | 200 · 404 |
 | GET | `/products` | admin, manager | 200 (todos los productos) |
@@ -154,7 +168,7 @@ curl -s -X POST http://localhost:3000/products \
 npm run test                   # unitarias (Jest): API y Front
 npm run test:e2e -w apps/api   # integración de la API contra PostgreSQL (BD productos_upc_test)
 npm run test:e2e               # E2E con Playwright (levanta la API y el Front si no están corriendo)
-npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04)
+npx playwright test --grep @hu-02 -c e2e   # E2E de una sola historia (@hu-02, @hu-03, @hu-04, @hu-e2)
 npx playwright test --repeat-each=3 -c e2e # detectar pruebas inestables
 npm run report -w e2e          # reporte HTML del último run
 npm run lint && npm run typecheck
@@ -169,12 +183,15 @@ Cada prueba lleva en su nombre el criterio de aceptación que cubre (ej. `HU-01 
 ```
 ../                       raíz: material entregado (PDF, data/, docker-compose.yml, .env.example) y .claude/
 catalogo-upc/             esta carpeta: toda la solución
+docker-compose.yml        incluye el compose entregado y agrega la API (perfil api)
 apps/api/                 NestJS
+  Dockerfile              imagen multi-stage de la API
   prisma/                 esquema y migraciones
   src/auth/               login, guards (X-Jwt-Secret, token, roles) y decoradores
   src/categories/         consulta de categorías y subcategorías (solo lectura)
   src/products/           CRUD de productos (controller, servicio con reglas, repositorio, DTOs)
   src/load/               carga inicial (lector CSV, plan de importación, persistencia)
+  src/health/             GET /health (estado de la API y de la BD)
   src/common/             UPC, cifrado, formato de errores
   src/cli/                comandos (db:load, support:password)
   test/                   pruebas de integración
@@ -213,6 +230,8 @@ Resumen. El detalle, con el contexto y la alternativa en producción, está en [
 - **D-17 · PUT y PATCH:** PUT reemplaza el producto completo; PATCH actualiza solo lo enviado.
 - **D-18 · Sin paginación:** se devuelven todos los productos y el Front filtra en el cliente.
 - **D-19 · Permisos en la UI:** el manager no ve crear, editar ni eliminar, y si entra por URL ve un aviso. La autorización real la hace la API (403).
+- **D-20 · Compose de la solución:** incluye el compose entregado y agrega la API con healthcheck en un perfil opcional (`npm run stack:up`).
+- **D-21 · `/health` público:** sin token ni `X-Jwt-Secret`; responde 503 si la BD no contesta en 2 s.
 - **D-13 · Sesión en el navegador:** las rutas protegidas muestran un esqueleto hasta leer `localStorage`; la validación "instant" de Next 16 solo se aplica a los segmentos que la declaran.
 
 ## Uso de IA

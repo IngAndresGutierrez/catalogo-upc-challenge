@@ -62,6 +62,8 @@ npm run dev:api         # API en http://localhost:3000   (terminal 1)
 npm run dev:web         # Front en http://localhost:3001 (terminal 2)
 ```
 
+Opcional: `npm run stack:up` levanta la API en Docker con un healthcheck contra `GET /health`.
+
 Credenciales: `admin@prueba.local` / `Admin123!` (admin) · `manager@prueba.local` / `Manager123!` (manager).
 
 La guía completa (carga inicial, pruebas, variables de entorno, supuestos y decisiones) está en [`catalogo-upc/README.md`](catalogo-upc/README.md).
