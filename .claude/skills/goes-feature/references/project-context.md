@@ -42,8 +42,7 @@
 - React fijado en 19.3.1 en `apps/web` para no duplicarlo (si aparece "Cannot read properties of null (reading 'useState')" en Jest, hay dos copias de React).
 - Web: `lib/http-client.ts` concentra el contrato (X-Jwt-Secret siempre, Bearer en GET, `token` en el body de las escrituras); `lib/api.ts` exporta `api` y `sessionStore`; los datos van con TanStack Query (`features/<dominio>/api.ts` con `xxxKeys`).
 - E2E: workspace `@goes/e2e` (instalar con `--workspace=@goes/e2e`), con `support/env.ts`, `support/api.ts` (`apiLogin`), page objects en `pages/` y sesiones guardadas en `.auth/{admin,manager}.json` por el proyecto `setup`. Usar `test.use({ storageState: authFile("admin") })`.
-- Integración de la API: `test/create-test-app.ts` acepta `controllers` extra (sirve para probar guards con endpoints de prueba).
-- Integración de la API: `test/create-test-app.ts` (usa `configureApp` de `src/app.setup.ts`) contra `productos_upc_test`, que se recrea en `test/setup/global-setup.ts`.
+- Integración de la API: `test/create-test-app.ts` (usa `configureApp` de `src/app.setup.ts`; acepta `controllers` extra para probar guards con endpoints de prueba) contra `productos_upc_test`, que se recrea en `test/setup/global-setup.ts`.
 
 ## Bootstrap (solo si falta una pieza; dentro de `catalogo-upc/`)
 1. Hecho en HU-01: git, `.env`, monorepo, `apps/api`.
