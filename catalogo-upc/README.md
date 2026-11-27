@@ -105,6 +105,36 @@ Soporte puede consultar la contraseña de un usuario que la olvidó:
 npm run support:password -- admin@prueba.local
 ```
 
+## API
+
+Todas las peticiones llevan `X-Jwt-Secret`. En los GET el token va en `Authorization: Bearer`; en crear, editar y eliminar, en el body (campo `token`). Las fechas se envían y se reciben en UTC ISO 8601 (`2026-01-15T14:30:00Z`). El UPC se expone siempre con 12 dígitos.
+
+| Método | Ruta | Rol | Respuestas |
+|---|---|---|---|
+| GET | `/auth/login?username=&password=` | público | 200 `{ accessToken }` · 401 |
+| POST | `/load` | público, sin `X-Jwt-Secret` | 200 resumen de la carga |
+| GET | `/categories` | admin, manager | 200 |
+| GET | `/categories/:categoryCode/subcategories` | admin, manager | 200 · 404 |
+| GET | `/products` | admin, manager | 200 (todos los productos) |
+| GET | `/products/:id` | admin, manager | 200 · 404 |
+| POST | `/products` | admin | 201 · 400 · 409 (UPC duplicado) |
+| PUT / PATCH | `/products/:id` | admin | 200 · 400 · 404 · 409 |
+| DELETE | `/products/:id` | admin | 204 · 404 |
+| GET | `/products/:id/delete` | admin | 204 · 404 (contrato del PDF, token Bearer) |
+
+Los errores siempre tienen la forma `{ statusCode, error, message, path, timestamp }`; los 400 y 409 traen además `fields` con el mensaje de cada campo, y los 500 traen `detail` con el detalle técnico si `EXPOSE_ERROR_DETAILS=true`.
+
+Ejemplo de alta (como admin):
+
+```bash
+curl -s -X POST http://localhost:3000/products \
+  -H "X-Jwt-Secret: goes-challenge-jwt-secret" -H "Content-Type: application/json" \
+  -d '{ "token": "'$TOKEN'", "upcCode": "900000000001", "upcDescription": "Jugo de mango 1L",
+        "categoryCode": "BEB", "subcategoryCode": "BEB-JUG",
+        "dateAdded": "2026-11-27T10:00:00Z", "updatedDate": "2026-11-27T10:00:00Z",
+        "addedBy": "admin@prueba.local", "modifiedBy": "admin@prueba.local" }'
+```
+
 ## Variables de entorno (`catalogo-upc/.env`)
 
 | Variable | Uso |
@@ -142,13 +172,14 @@ apps/api/                 NestJS
   prisma/                 esquema y migraciones
   src/auth/               login, guards (X-Jwt-Secret, token, roles) y decoradores
   src/categories/         consulta de categorías y subcategorías (solo lectura)
+  src/products/           CRUD de productos (controller, servicio con reglas, repositorio, DTOs)
   src/load/               carga inicial (lector CSV, plan de importación, persistencia)
   src/common/             UPC, cifrado, formato de errores
   src/cli/                comandos (db:load, support:password)
   test/                   pruebas de integración
 apps/web/                 Next.js 16 + shadcn/ui
-  src/app/                rutas: (auth)/login y (protected)/products
-  src/features/           auth y categories (api, componentes, sesión)
+  src/app/                rutas: (auth)/login y (protected)/products (listado, new, [id], [id]/edit)
+  src/features/           auth, categories y products (api con TanStack Query, componentes, esquemas)
   src/lib/                cliente HTTP y configuración
   src/components/         shadcn/ui, AppShell y código de barras UPC-A
 e2e/                      Playwright: tests/, pages/ (page objects), support/
@@ -175,6 +206,11 @@ Resumen. El detalle, con el contexto y la alternativa en producción, está en [
 - **D-10 · Requisitos de autenticación cumplidos tal cual, con su riesgo documentado:** credenciales en la URL, mensajes que distinguen usuario inexistente de contraseña incorrecta, y token sin expiración.
 - **D-11 · Formato único de errores** (`statusCode`, `error`, `message`, `path`, `timestamp` y `fields` en las validaciones).
 - **D-12 · `@nestjs/jwt` 11:** la v12 es ESM puro.
+- **D-14 · Eliminar:** se exponen `GET /products/:id/delete` (contrato del PDF) y `DELETE /products/:id`. El Front usa un botón con confirmación que llama a `DELETE`, nunca un enlace (los enlaces se precargan).
+- **D-15 · Auditoría:** el formulario muestra y envía `dateAdded`, `addedBy`, `updatedDate` y `modifiedBy`. La API comprueba que el autor sea el usuario de la sesión y que el alta no cambie al editar.
+- **D-16 · UPC duplicado → 409:** el Front revisa el listado completo antes de enviar; la restricción `UNIQUE` de la BD es la garantía final.
+- **D-17 · PUT y PATCH:** PUT reemplaza el producto completo; PATCH actualiza solo lo enviado.
+- **D-18 · Sin paginación:** se devuelven todos los productos y el Front filtra en el cliente.
 - **D-13 · Sesión en el navegador:** las rutas protegidas muestran un esqueleto hasta leer `localStorage`; la validación "instant" de Next 16 solo se aplica a los segmentos que la declaran.
 
 ## Uso de IA
